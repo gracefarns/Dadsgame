@@ -1,0 +1,115 @@
+# Cross Your Fingers Tour: The Wayne Chronicles
+
+A slapstick family road-trip game for 1–12 players. Wayne leads the gang on another
+"Cross Your Fingers Tour" through seven mishaps, from a sheep road crossing to the
+Grand Canyon rim. One shared **Luck Meter** keeps everyone in it together.
+
+- `index.html` is the whole game (Canvas 2D, no build step, no image or audio files).
+- `config.js` holds the Supabase Realtime credentials used for online multiplayer.
+
+Solo play works right away. Open `index.html` from any static web server.
+
+## 1. Create a free Supabase project
+
+1. Sign up at <https://supabase.com> and click **New project**. The free tier is enough.
+2. When it finishes, open **Project Settings → API** (called **Data API** in some
+   dashboards) and copy:
+   - **Project URL**, for example `https://abcdefghijkl.supabase.co`
+   - **anon public** key (it starts with `eyJ…`; newer projects show a
+     `sb_publishable_…` key, which also works)
+
+## 2. Enable Realtime
+
+Realtime is on by default for new projects. The game only uses **Broadcast** and
+**Presence** channels, so you don't need any database tables or SQL.
+
+- In **Project Settings → Realtime**, make sure public channels are allowed
+  (**Allow public access** is on). If you turn on "private channels only", the game
+  can't join rooms.
+
+## 3. Paste the config
+
+Edit `config.js`:
+
+```js
+window.CYFT_CONFIG = {
+  SUPABASE_URL: 'https://abcdefghijkl.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOi...'
+};
+```
+
+The anon key is designed to be public, so it's fine to commit and deploy it. Never
+paste the `service_role` or secret key.
+
+If `config.js` is left blank, the title screen says **"Multiplayer not configured"**
+and only Solo is enabled.
+
+## 4. Deploy
+
+Both files must sit next to each other.
+
+**Netlify Drop (no account setup):**
+1. Put `index.html` and `config.js` in one folder.
+2. Go to <https://app.netlify.com/drop> and drag the folder onto the page.
+3. Netlify gives you a URL like `https://happy-sheep-123.netlify.app`.
+
+**GitHub Pages:**
+1. Push `index.html` and `config.js` to a GitHub repository.
+2. Go to **Settings → Pages**, set *Source* to "Deploy from a branch", and pick your
+   branch and the `/ (root)` folder.
+3. After a minute the game is live at `https://<user>.github.io/<repo>/`.
+
+The site needs to load the Supabase client from `cdn.jsdelivr.net` when someone
+presses Host or Join.
+
+## 5. Play together and share the link
+
+1. One person (the "driver") presses **Host**. They get a 4-letter room code such as
+   `KTRW`, plus a share link: `https://your-site/?room=KTRW`.
+2. Everyone else opens that link, which joins automatically, or presses **Join** and
+   types the code.
+3. Each player types a name, picks an unclaimed traveler and presses **Ready**. The
+   host presses **Start Tour** once at least one player is ready.
+
+Notes:
+- A room holds 12 players. A 13th player gets a friendly "This bus is full" message.
+- People who arrive during a stop wait in the lobby and board at the next stop.
+- If someone drops, they have 60 seconds to rejoin (reload or reopen the link with
+  the same name) and keep their character.
+- If the host leaves, everyone sees **"Host left the tour"** and goes back to the title.
+- The host's browser runs the game. Keep that tab open and in front, because the game
+  pauses when the host's tab is hidden.
+
+**Testing without Supabase:** add `?local=1` to the URL (for example
+`index.html?local=1`). Rooms then work between tabs of the same browser, which is
+handy for trying multiplayer on one computer.
+
+## Controls
+
+| Action | Keyboard | Touch | Mouse |
+|---|---|---|---|
+| Move / hop / lean | Arrows or WASD | ◀ ▶ ▲ ▼ | |
+| Jump | Space or Up | JUMP | |
+| Duck / steady | Down or S | ▼ | |
+| Fire | F | FIRE (or tap the scene) | Click |
+| Interact | E (or Enter) | ACT | |
+| Pause | P or Esc | ⏸ | |
+| Mute | M | 🔊 | |
+
+In the Gopher Shootout you aim with the mouse, by tapping, or with the arrow keys.
+
+## The seven stops
+
+1. **Boo Boo Raisins' Road Crossing**: every player is a sheep. Hop across the road.
+2. **Grandpa's Trough Party**: carry fizzy bottles to the trough and hide from Grandpa.
+3. **Stuck in the Stanchion**: alternate ◀ ▶ together to wiggle Wayne free.
+4. **Milkman Lockdown**: slam and lock every barn door, and duck under low beams.
+5. **Fence Fall**: balance along your own fence rail, or splash into the manure.
+6. **Gopher Shootout**: a team shooting gallery. Don't hit Boo Boo!
+7. **The Grand Canyon Rim**: run the rim together, then pose for the group photo.
+
+## Tuning
+
+All the numbers live in the `CONFIG` object at the top of the script in
+`index.html`: kids' heights, Luck costs, network tick rate, music tempo, level
+timings and more. Outfits and colors are in `CHARACTERS`.
