@@ -1,0 +1,14 @@
+{
+  "name": "Cross Your Fingers Tour: The Wayne Chronicles",
+  "short_name": "CYF Tour",
+  "description": "A family co-op road-trip game for 1 to 12 players.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2a160c",
+  "theme_color": "#2a160c",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -6,12 +6,19 @@
 <title>Cross Your Fingers Tour: The Wayne Chronicles</title>
 <meta name="description" content="A family co-op road-trip game for 1 to 12 players.">
 <meta name="theme-color" content="#2a160c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CYF Tour">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" id="touchIcon" href="icon.svg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%A4%9E%3C/text%3E%3C/svg%3E">
 <style>
-  html, body { margin: 0; height: 100%; background: #14121f; overflow: hidden; touch-action: none;
+  html, body { margin: 0; height: 100%; background: #14121f; overflow: hidden; touch-action: none; overscroll-behavior: none; position: fixed; inset: 0; width: 100%;
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     font-family: "Lucida Console", Monaco, Menlo, Consolas, "Courier New", monospace; font-weight: bold; color: #2a1a10; }
-  #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; background: #000; }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 0; }
+  #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; background: #000; z-index: 1; }
   #cv { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; display: block; image-rendering: pixelated; }
   .scr { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
   .scr.on { display: flex; }
@@ -30,55 +37,62 @@
   .btn:disabled { filter: grayscale(.85) brightness(.85); cursor: not-allowed; }
   #scr-title { justify-content: flex-end; padding-bottom: 46px; box-sizing: border-box; }
   #titleBtns { display: flex; gap: 6px; }
-  .note { font-size: 16px; color: #fff; background: rgba(28,26,51,.85); border: 4px solid #1c1a33; padding: 8px 16px; margin-top: 10px; max-width: 900px; text-align: center; }
+  .note { font-size: 20px; color: #fff; background: rgba(28,26,51,.85); border: 4px solid #1c1a33; padding: 8px 16px; margin-top: 10px; max-width: 900px; text-align: center; }
   .note:empty { display: none; }
   h2 { margin: 0 0 10px; font-size: 34px; color: #7a3b16; text-align: center; text-transform: uppercase; letter-spacing: 2px; text-shadow: 3px 3px 0 #ecd0a2; }
   input[type=text] { font-family: inherit; font-weight: bold; font-size: 28px; padding: 10px 16px; border-radius: 0; border: 4px solid #1c1a33; background: #fffaf0; color: #2a1a10; outline: none; box-shadow: inset 4px 4px 0 #ecd0a2; }
   #codeIn { width: 200px; text-align: center; letter-spacing: 12px; text-transform: uppercase; font-size: 44px; }
   .row { display: flex; align-items: center; justify-content: center; gap: 10px; }
   .msg { font-size: 18px; min-height: 28px; text-align: center; margin-top: 8px; color: #a8320b; }
-  /* Lobby */
-  #lobbyPanel { width: 1180px; height: 640px; box-sizing: border-box; padding: 14px 22px; display: flex; flex-direction: column; }
-  #lobbyTop { display: flex; align-items: center; justify-content: space-between; }
-  #lobbyTitle { font-size: 28px; color: #7a3b16; text-transform: uppercase; text-shadow: 3px 3px 0 #ecd0a2; }
-  #roomBox { display: flex; align-items: center; gap: 10px; font-size: 18px; }
-  #roomCode { font-size: 38px; letter-spacing: 6px; color: #c4561a; background: #fff; border: 4px solid #1c1a33; padding: 0 10px; }
-  #shareLink { font-size: 14px; width: 330px; padding: 6px 8px; border-width: 3px; box-shadow: none; }
-  #charGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0; }
-  .cc { background: #fff8e8; border: 4px solid #c9a27a; border-radius: 0; padding: 2px 2px 4px; display: flex; flex-direction: column; align-items: center; font-size: 16px; color: #2a1a10; position: relative; box-shadow: inset 0 -5px 0 #ecd0a2; }
-  .cc canvas { width: 120px; height: 138px; image-rendering: pixelated; }
-  .cc .ht { font-size: 12px; color: #8a6a4a; }
-  .cc .by { font-size: 12px; color: #fff; background: #1c1a33; padding: 0 6px; min-height: 16px; max-width: 150px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .cc .by:empty { background: transparent; }
-  .cc.mine { border-color: #3b8a25; background: #e6ffd8; box-shadow: 0 0 0 4px #6cc04a, inset 0 -5px 0 #bfe6a8; }
-  .cc.taken { opacity: .55; cursor: not-allowed; }
-  #lobbyBottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; }
-  #roster { font-size: 12px; flex: 1; display: flex; flex-wrap: wrap; gap: 4px; max-height: 66px; overflow-y: auto; }
-  .pl { background: #fff; border: 3px solid #c9a27a; padding: 1px 6px; white-space: nowrap; }
+  /* Lobby: two slim bars over the canvas scene (the travelers stand around the bus) */
+  .bar { position: absolute; background: #fff3dc; border: 5px solid #1c1a33; box-shadow: inset 0 -6px 0 #ecd0a2, 6px 6px 0 rgba(20,18,31,.5); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 6px 12px; }
+  #lobbyTop { left: 10px; top: 8px; right: calc(var(--tbr, 0px) + 12px); height: 70px; }
+  #lobbyBottom { left: 10px; right: 10px; bottom: 6px; height: 64px; }
+  #lobbyMsg { flex: 1; font-size: 19px; color: #a8320b; text-align: center; line-height: 1.15; min-width: 0; }
+  #roomBox { display: flex; align-items: center; gap: 10px; font-size: 20px; white-space: nowrap; }
+  #roomCode { font-size: 36px; letter-spacing: 6px; color: #c4561a; background: #fff; border: 4px solid #1c1a33; padding: 0 10px; }
+  #shareLink { position: absolute; left: -9999px; width: 10px; opacity: 0; }
+  #pcount { font-size: 18px; }
+  #roster { font-size: 14px; line-height: 1.15; flex: 1; display: flex; flex-wrap: wrap; align-content: center; gap: 3px; max-height: 58px; overflow-y: auto; min-width: 0; }
+  .pl { background: #fff; border: 2px solid #c9a27a; padding: 1px 5px; white-space: nowrap; }
   .pl .dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; background: #4caf50; border: 2px solid #1c1a33; }
   .pl .dot.off { background: #b9b0a5; }
   .pl.rdy { border-color: #3b8a25; background: #e6ffd8; }
-  #nameIn { width: 230px; font-size: 20px; padding: 8px 12px; }
-  #lobbyMsg { font-size: 16px; color: #a8320b; text-align: center; min-height: 24px; }
+  #nameLbl { font-size: 18px; white-space: nowrap; }
+  #nameIn { width: 220px; font-size: 24px; padding: 6px 10px; }
+  #lobbyBottom .btn.small { font-size: 22px; padding: 8px 18px; margin: 0; }
+  #scr-intro { justify-content: flex-end; align-items: flex-end; padding: 0 18px 16px 0; box-sizing: border-box; }
   /* Generic message card */
   #msgPanel { max-width: 760px; text-align: center; }
   #msgText { font-size: 20px; margin: 10px 0 16px; }
-  /* Top-right buttons */
-  #topBtns { position: absolute; right: 10px; top: 8px; display: flex; gap: 8px; z-index: 5; }
-  #topBtns button { width: 54px; height: 54px; font-size: 24px; border-radius: 0; background: #fff3dc; border: 4px solid #1c1a33; color: #1c1a33; box-shadow: inset 0 -5px 0 #ecd0a2, 0 4px 0 #1c1a33; }
-  #pauseBtn { display: none; }
-  /* Touch controls */
-  #touch { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 4; }
+  /* Corner buttons and touch controls live outside the scaled stage, so they stay
+     thumb-sized on phones (they sit in the side bars on wide screens). */
+  #topBtns { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 8px); display: flex; gap: 8px; z-index: 20; }
+  #topBtns.col { flex-direction: column; }
+  #topBtns button { width: var(--tbs, 46px); height: var(--tbs, 46px); padding: 0; font-size: calc(var(--tbs, 46px) * 0.43); border-radius: 0; background: #fff3dc; border: 4px solid #1c1a33; color: #1c1a33; box-shadow: inset 0 -4px 0 #ecd0a2, 0 4px 0 #1c1a33; touch-action: manipulation; }
+  #pauseBtn, #fsBtn { display: none; }
+  #touch { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 10; }
   #touch.on { display: block; }
-  .tb { position: absolute; width: 112px; height: 112px; border-radius: 0; background: rgba(28,26,51,.35); border: 4px solid rgba(255,255,255,.7); box-shadow: inset 0 -6px 0 rgba(0,0,0,.25);
-    color: rgba(255,255,255,.95); font-size: 38px; font-weight: bold; display: flex; align-items: center; justify-content: center; pointer-events: auto; text-shadow: 3px 3px 0 rgba(0,0,0,.5); }
-  .tb.down { background: rgba(255,200,80,.5); }
-  .tb small { font-size: 18px; }
+  .tb { position: absolute; display: none; box-sizing: border-box; border-radius: 0; background: rgba(28,26,51,.42); border: 4px solid rgba(255,248,232,.85);
+    box-shadow: inset 0 -6px 0 rgba(0,0,0,.3), inset 0 4px 0 rgba(255,255,255,.18), 0 4px 0 rgba(28,26,51,.6);
+    color: #fff8e8; font-size: 30px; font-weight: bold; align-items: center; justify-content: center; pointer-events: auto; text-shadow: 3px 3px 0 rgba(0,0,0,.55); touch-action: none; }
+  .tb.show { display: flex; }
+  .tb.down { background: rgba(255,200,80,.6); transform: translateY(3px); box-shadow: inset 0 -3px 0 rgba(0,0,0,.3), 0 1px 0 rgba(28,26,51,.6); }
+  .tb small { font-size: 17px; letter-spacing: 1px; }
+  /* Phone held upright: ask for landscape */
+  #rotate { position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #2a160c; color: #fff8e0; font-size: 22px; text-align: center; padding: 30px; box-sizing: border-box; }
+  #rotate.on { display: flex; }
+  #rotate .ph { width: 64px; height: 108px; border: 6px solid #fff8e0; box-shadow: 6px 6px 0 #c4561a; animation: turn 2s ease-in-out infinite; }
+  @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  #rotate small { font-size: 15px; color: #ecd0a2; }
+  #fsNote { font-size: 15px; }
   #scr-pause .panel, #scr-msg .panel { display: flex; flex-direction: column; align-items: center; }
   #scr-wait { justify-content: flex-start; padding-top: 90px; }
+  #scr-join { justify-content: flex-start; padding-top: 70px; box-sizing: border-box; }
 </style>
 </head>
 <body>
+<canvas id="bg"></canvas>
 <div id="stage">
   <canvas id="cv" width="1280" height="720"></canvas>
 
@@ -90,6 +104,7 @@
       <button class="btn blue" id="btnJoin">Join</button>
     </div>
     <div class="note" id="mpNote"></div>
+    <div class="note" id="fsNote"></div>
   </div>
 
   <!-- Join screen -->
@@ -108,27 +123,29 @@
     </div>
   </div>
 
-  <!-- Lobby -->
+  <!-- Intro (the scene is drawn on the canvas) -->
+  <div id="scr-intro" class="scr">
+    <button class="btn small grey" id="skipIntro">Skip intro ▶▶</button>
+  </div>
+
+  <!-- Lobby: tap a traveler standing around the bus -->
   <div id="scr-lobby" class="scr">
-    <div class="panel" id="lobbyPanel">
-      <div id="lobbyTop">
-        <div id="lobbyTitle">Pick your traveler</div>
-        <div id="roomBox">
-          <span>Room</span><span id="roomCode">----</span>
-          <input type="text" id="shareLink" readonly>
-          <button class="btn small blue" id="copyBtn">Copy link</button>
-          <span id="pcount" style="font-weight:bold"></span>
-        </div>
-      </div>
-      <div id="charGrid"></div>
+    <div class="bar" id="lobbyTop">
+      <span id="nameLbl">Name</span>
+      <input type="text" id="nameIn" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false">
       <div id="lobbyMsg"></div>
-      <div id="lobbyBottom">
-        <input type="text" id="nameIn" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false">
-        <div id="roster"></div>
-        <button class="btn grey small" id="leaveBtn">Leave</button>
-        <button class="btn blue small" id="readyBtn">Ready?</button>
-        <button class="btn green small" id="startBtn">Start Tour ▶</button>
+      <div id="roomBox">
+        <span>Room</span><span id="roomCode">----</span>
+        <button class="btn small blue" id="copyBtn">Copy link</button>
+        <span id="pcount"></span>
+        <input type="text" id="shareLink" readonly tabindex="-1">
       </div>
+    </div>
+    <div class="bar" id="lobbyBottom">
+      <div id="roster"></div>
+      <button class="btn grey small" id="leaveBtn">Leave</button>
+      <button class="btn blue small" id="readyBtn">Ready?</button>
+      <button class="btn green small" id="startBtn">Start Tour ▶</button>
     </div>
   </div>
 
@@ -151,21 +168,23 @@
     </div>
   </div>
 
-  <div id="touch">
-    <div class="tb" id="tbL" style="left:28px;bottom:120px">◀</div>
-    <div class="tb" id="tbR" style="left:160px;bottom:120px">▶</div>
-    <div class="tb" id="tbD" style="left:94px;bottom:10px;width:96px;height:96px">▼</div>
-    <div class="tb" id="tbU" style="left:94px;bottom:236px;width:96px;height:96px">▲</div>
-    <div class="tb" id="tbJ" style="right:28px;bottom:40px;width:130px;height:130px">JUMP</div>
-    <div class="tb" id="tbF" style="right:170px;bottom:30px"><small>FIRE</small></div>
-    <div class="tb" id="tbI" style="right:60px;bottom:190px"><small>ACT</small></div>
-  </div>
-
-  <div id="topBtns">
-    <button id="pauseBtn" title="Pause (P / Esc)">⏸</button>
-    <button id="muteBtn" title="Mute">🔊</button>
-  </div>
 </div>
+
+<div id="touch">
+  <div class="tb" id="tbL">◀</div>
+  <div class="tb" id="tbR">▶</div>
+  <div class="tb" id="tbU">▲</div>
+  <div class="tb" id="tbD">▼</div>
+  <div class="tb" id="tbJ"><small>JUMP</small></div>
+  <div class="tb" id="tbF"><small>FIRE</small></div>
+  <div class="tb" id="tbI"><small>ACT</small></div>
+</div>
+<div id="topBtns">
+  <button id="pauseBtn" title="Pause (P / Esc)">⏸</button>
+  <button id="fsBtn" title="Full screen">⛶</button>
+  <button id="muteBtn" title="Mute">🔊</button>
+</div>
+<div id="rotate"><div class="ph"></div><div>Turn your phone sideways<br>to ride the tour bus!</div><small>The game plays best in landscape.</small></div>
 
 <!-- Realtime backend credentials (optional — solo play works without it). -->
 <script src="config.js"></script>
@@ -224,7 +243,7 @@ const CONFIG = {
           STAR3: 66, STAR2: 33 },
   RING: { TIME: 5 },
   GUN: { PELLET_SPEED: 950, PELLET_LIFE: 0.9, POWERUP_AMMO: 6 },
-  PHASE: { CARD: 4.5, BUS_IN: 2.8, BUS_OUT: 2.6, OOPS: 3.0, RESULTS: 14, MIN_SKIP: 1.0 },
+  PHASE: { BUS_IN: 2.8, BUS_OUT: 2.6, OOPS: 3.0, RESULTS: 14, MIN_SKIP: 1.0 },
 
   MUSIC: { VOLUME: 0.16, SFX_VOLUME: 0.5,
            BPM: { title: 96, road: 132, barn: 114, tense: 126, dance: 120, finale: 100 } },
@@ -607,10 +626,14 @@ function ptxt(c, s, x, y, col, o) {
   c.fillStyle = col; drawGlyphs(c, gl, x0, y0, u, rows, 0, 0);
   return w;
 }
-function wrapText(c, s, x, y, maxW, lh, size, col, align) {
+function wrapLines(s, maxW, size) {
   const words = String(s).split(' '), lines = []; let cur = '';
   for (const w of words) { const test = cur ? cur + ' ' + w : w; if (pmeasure(test, size) > maxW && cur) { lines.push(cur); cur = w; } else cur = test; }
   if (cur) lines.push(cur);
+  return lines;
+}
+function wrapText(c, s, x, y, maxW, lh, size, col, align) {
+  const lines = wrapLines(s, maxW, size);
   lines.forEach((l, i) => txt(c, l, x, y + i * lh, size, col, align || 'center'));
   return lines.length;
 }
@@ -661,7 +684,7 @@ const CHARACTERS = {
              hair: { style: 'baby', color: '#e8d7a5' }, romper: true,
              top: { color: '#a4a8ae', sleeve: 'short' }, legs: '#a4a8ae', shoes: '#c9ccd2' }
 };
-const CHAR_ORDER = ['jacob', 'dallin', 'sarah', 'wayne', 'grace', 'katie', 'kristen', 'erin', 'norah', 'grant', 'matthew', 'cooper'];
+const CHAR_ORDER = ['wayne', 'kristen', 'jacob', 'erin', 'norah', 'grant', 'cooper', 'sarah', 'dallin', 'matthew', 'katie', 'grace'];
 
 /* ---- Pixel character builder ----
    Every traveler is assembled pixel by pixel at the size it is drawn (so the
@@ -1105,20 +1128,38 @@ function vBus(c, s) {
   fillRR(c, -240, -170, 480, 150, 30, '#ffd23f');
   fillRR(c, -228, -170, 456, 10, 4, '#ffe680'); fillRR(c, -240, -40, 480, 20, 8, '#e0a820');
   fillRR(c, -240, -84, 480, 28, 0, '#e2552a'); fillRR(c, -240, -60, 480, 4, 0, '#b8381a');
-  fillRR(c, 180, -152, 52, 98, 10, '#5a3a10'); fillRR(c, 186, -146, 40, 86, 6, '#8fd3ff');
-  for (let i = 0; i < 7; i++) { fillRR(c, -224 + i * 56, -158, 50, 64, 8, '#5a3a10'); fillRR(c, -220 + i * 56, -154, 42, 56, 6, '#bfe9ff'); }
+  fillRR(c, 180, -152, 52, 98, 10, '#5a3a10'); fillRR(c, 186, -146, 40, 86, 6, '#8fd3ff');           // driver's door window
+  for (let i = 0; i < 6; i++) { fillRR(c, -228 + i * 67, -158, 63, 64, 8, '#5a3a10'); fillRR(c, -224 + i * 67, -154, 55, 56, 6, '#bfe9ff'); }
   for (const wx of [-150, 150]) circ(c, wx, -18, 38, '#3a2a14');
   fillRR(c, 228, -48, 14, 14, 3, '#fff6b0');
   c.restore();
 }
-function drawBus(c, x, y, s, faces, t, o) { // (x, y) = ground under bus center; faces = character ids in the windows
+/* Seats: Wayne drives; everyone else rides two to a window (front window first),
+   and Boo Boo Raisins the sheep gets the back seat. BUS_ALL = a full bus. */
+const BUS_SEATS = { wayne: [-1, 0], kristen: [0, 1], jacob: [0, 0], erin: [1, 1], norah: [1, 0], grant: [2, 1], cooper: [2, 0],
+                    sarah: [3, 1], dallin: [3, 0], matthew: [4, 1], katie: [4, 0], grace: [5, 1], sheep: [5, 0] };
+const BUS_ALL = Object.keys(BUS_SEATS);
+const BUS_DRAW = BUS_ALL.slice().sort((a, b) => BUS_SEATS[a][1] - BUS_SEATS[b][1]);
+function drawSheepFace(c, x, y, r) {
+  for (const [dx, dy, k] of [[-0.55, -0.35, 0.55], [0.1, -0.7, 0.6], [0.55, -0.3, 0.5], [-0.4, 0.3, 0.5], [0.4, 0.35, 0.5]]) circ(c, x + dx * r, y + dy * r, k * r, '#fbfaf5');
+  ell(c, x + r * 0.35, y + r * 0.1, r * 0.42, r * 0.55, '#2d2a28');
+  c.fillStyle = '#fff'; c.fillRect(x + r * 0.45, y - r * 0.05, PIX, PIX);
+}
+function drawBus(c, x, y, s, faces, t, o) { // (x, y) = ground under bus center; faces = ids in their seats (BUS_ALL = full bus)
   o = o || {};
   const bob = o.moving && Math.sin(t * 18) > 0 ? -PIX : 0, k = qz(s, 0.05);
   ell(c, x, y + 4 * s, 250 * s, 14 * s, 'rgba(40,20,40,0.25)');
   blit(c, getSpr('bus|' + k, -248 * k, -178 * k, 496 * k, 220 * k, c2 => vBus(c2, k)), x, y + bob);
   if (s >= 0.6) ptxt(c, 'CROSS YOUR FINGERS TOUR', x - 10 * s, y + bob - 70 * s, '#fff8e0', { mini: 1 });
-  for (let i = 0; i < 7; i++) { const id = faces && faces[i]; if (id) drawFaceIcon(c, id, x + (-199 + i * 56) * s, y + bob - 118 * s + (Math.sin(t * 6 + i) > 0.7 ? -PIX : 0), 16 * s, 1); }
-  if (faces && faces.length > 7) txt(c, '+' + (faces.length - 7), x + 206 * s, y - 174 * s, 18, '#fff', 'center', '#7a3b16');
+  const on = new Set(faces || []);
+  for (const id of BUS_DRAW) {  // the back seat of each window first, so the front face sits on top
+    if (!on.has(id)) continue;
+    const [w, sl] = BUS_SEATS[id], kid = CHARACTERS[id] && CHARACTERS[id].prop !== PROP_ADULT;
+    const jig = o.moving && Math.sin(t * 6 + w * 1.7 + sl) > 0.6 ? -PIX : 0;
+    const fx = w < 0 ? 206 : -224 + (5 - w) * 67 + (sl ? 40 : 15), fy = -116 + (kid ? 6 : 0) + (w < 0 ? -4 : 0);
+    if (id === 'sheep') drawSheepFace(c, x + fx * s, y + bob + (fy + 2) * s + jig, 13 * s);
+    else drawFaceIcon(c, id, x + fx * s, y + bob + fy * s + jig, 13 * s, 1);
+  }
   drawFingers(c, x - 175 * s, y + bob - 34 * s, 0.6 * s, 0, true);
   const fr = o.moving ? Math.floor(t * 12 / (Math.PI / 4)) & 3 : 0;
   const wh = getSpr('whl|' + k + '|' + fr, -34 * k, -34 * k, 68 * k, 68 * k, c2 => {
@@ -1154,6 +1195,14 @@ const Input = {
       if (typing(e)) { if (e.code === 'Enter' && e.target.id === 'codeIn') UI.joinFromField(); return; }
       if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) UI.togglePause(); return; }
       if (e.code === 'KeyM' && !e.repeat) { Sound.setMuted(!Sound.muted); return; }
+      if (UI.screen === 'intro') { if (!e.repeat && ['Space', 'Enter', 'KeyE', 'KeyF', 'ArrowRight', 'KeyD'].includes(e.code)) { e.preventDefault(); Intro.next(); } return; }
+      if (UI.screen === 'lobby') {
+        if (e.repeat) return;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); UI.cycleChar(-1); }
+        else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); UI.cycleChar(1); }
+        else if ((e.code === 'Enter' || e.code === 'Space') && nowMs() - UI.shownAt > 900) { e.preventDefault(); if (Net.mode === 'solo') Net.startTour(); else UI.toggleReady(); }
+        return;
+      }
       const m = KEYMAP[e.code]; if (!m) return;
       e.preventDefault();
       if (!e.repeat) { this.keys[e.code] = true; for (const i of m[1]) this.press(i); }
@@ -1171,10 +1220,15 @@ const Input = {
     // Mouse / touch aim on the canvas
     const cv = document.getElementById('cv');
     const toView = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * CONFIG.VIEW_W, y: (e.clientY - r.top) / r.height * CONFIG.VIEW_H }; };
-    cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) { const p = toView(e); this.aim.x = p.x; this.aim.y = p.y; this.mouseT = nowMs(); } });
+    cv.addEventListener('pointermove', e => {
+      if (UI.screen === 'lobby' && e.pointerType === 'mouse') { const p = toView(e); UI.lobbyPoint(p.x, p.y, false); return; }
+      if (e.pointerType === 'mouse' || e.buttons) { const p = toView(e); this.aim.x = p.x; this.aim.y = p.y; this.mouseT = nowMs(); }
+    });
     cv.addEventListener('pointerdown', e => {
       e.preventDefault(); Sound.unlock();
       if (e.pointerType === 'touch') { this.touchUsed = true; UI.updateTouch(); }
+      if (UI.screen === 'intro') { Intro.next(); return; }
+      if (UI.screen === 'lobby') { const q = toView(e); UI.lobbyPoint(q.x, q.y, true); return; }
       const p = toView(e); this.aim.x = p.x; this.aim.y = p.y; this.mouseT = nowMs();
       if (e.button === 0 || e.pointerType !== 'mouse') this.press(CI.FP);
     });
@@ -1200,6 +1254,40 @@ const Input = {
     if (dx || dy) { this.aim.x = clamp(this.aim.x + dx * sp, 20, 1260); this.aim.y = clamp(this.aim.y + dy * sp, 120, 690); }
   },
   snapshot() { return { b: this.bits(), c: this.cnt.slice(), ax: Math.round(this.aim.x + this.camX), ay: Math.round(this.aim.y) }; }
+};
+
+/* ---- On-screen buttons for phones and tablets: only the ones a stop needs ----
+   Positions are in thumb units (B = button size, from the screen height), measured
+   from the bottom-left (side 'l') or bottom-right (side 'r') corner. */
+const Touch = {
+  key: '',
+  LAYOUT: [
+    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbU', 'l', 1, 1]],                 // 1 road: hop pad
+    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbJ', 'r', 0, 0, 1.25], ['tbI', 'r', 1.4, 0]],   // 2 trough
+    [['tbL', 'l', 0, 0, 1.3], ['tbR', 'r', 0, 0, 1.3], ['tbI', 'r', 0, 1.45]],                       // 3 stanchion: two thumbs
+    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbJ', 'r', 0, 0, 1.25], ['tbI', 'r', 1.4, 0]],   // 4 milkman
+    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbJ', 'r', 0, 0, 1.25]],           // 5 fence
+    [],                                                                                              // 6 gophers: tap to shoot
+    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbJ', 'r', 0, 0, 1.25], ['tbF', 'r', 1.4, 0]]    // 7 canyon
+  ],
+  sync(g) {
+    const on = Input.touchUsed && UI.screen === 'game' && g && g.lv && g.ph === 'play' && !g.pz && !$('scr-pause').classList.contains('on');
+    const key = on ? g.li + '|' + innerWidth + 'x' + innerHeight : 'off';
+    if (key === this.key) return; this.key = key;
+    $('touch').classList.toggle('on', !!on);
+    for (const el of document.querySelectorAll('.tb')) { el.classList.remove('show', 'down'); }
+    Input.tch = {};
+    if (!on) return;
+    const B = Math.round(clamp(Math.min(innerHeight * 0.2, innerWidth * 0.11), 56, 92)), gap = 10, pad = 14;
+    for (const [id, side, ux, uy, sz] of this.LAYOUT[g.li] || []) {
+      const el = $(id), w = Math.round(B * (sz || 1));
+      el.style.width = el.style.height = w + 'px'; el.style.fontSize = Math.round(B * 0.4) + 'px';
+      el.style.left = el.style.right = '';
+      el.style[side === 'l' ? 'left' : 'right'] = 'calc(env(safe-area-inset-' + (side === 'l' ? 'left' : 'right') + ', 0px) + ' + Math.round(pad + ux * (B + gap)) + 'px)';
+      el.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + ' + Math.round(pad + uy * (B + gap)) + 'px)';
+      el.classList.add('show');
+    }
+  }
 };
 
 /* =====================================================================
@@ -1749,7 +1837,9 @@ const View = {
    Game.G is the whole authoritative state (plain JSON, sent as snapshots).
    G = { ph phase, pt phase time, li level index, luck, ps participants[{id,n,ch,con}],
          lv level state, res results, tour {stars, bd badges}, pz paused, ban banner, time }
-   Phases: card → busIn → play ⇄ oops → busOut → results → (next level) … → photo
+   Phases: story → busIn → howto → play ⇄ oops → busOut → results → (next level) … → photo
+   story and howto wait until every connected traveler presses a button (G.ok);
+   the driver (host) can press a second time to go on without stragglers.
    ===================================================================== */
 const I = { // input accessor used by level code (host side)
   held(pid, bit) { const r = Game.inputs[pid]; return !!(r && (r.b & bit)); },
@@ -1759,7 +1849,7 @@ const I = { // input accessor used by level code (host side)
 const Game = {
   G: null, inputs: {}, evs: [], evId: 0, on: new Set(),
   startTour(parts) {
-    this.G = { ph: 'card', pt: 0, li: 0, luck: CONFIG.LUCK.START, ps: parts.map(r => ({ id: r.p, n: r.n, ch: r.ch, con: true })),
+    this.G = { ph: 'story', pt: 0, sp: 0, ok: [], li: 0, luck: CONFIG.LUCK.START, ps: parts.map(r => ({ id: r.p, n: r.n, ch: r.ch, con: true })),
                lv: {}, res: null, tour: { stars: [], bd: {} }, pz: 0, ban: null, time: 0 };
     this.inputs = {};
     this.startLevel(0);
@@ -1770,10 +1860,10 @@ const Game = {
     G.li = i; G.luck = CONFIG.LUCK.START; G.res = null; G.ban = null;
     this.refreshOn();
     G.lv = LEVELS[i].init(G);
-    this.setPhase('card');
+    G.sp = 0; this.setPhase('story');
     this.sfx('whoosh');
   },
-  setPhase(ph) { this.G.ph = ph; this.G.pt = 0; },
+  setPhase(ph) { this.G.ph = ph; this.G.pt = 0; this.G.ok = []; },
   addParticipant(r) { if (this.G && !this.G.ps.some(p => p.id === r.p)) this.G.ps.push({ id: r.p, n: r.n, ch: r.ch, con: true }); },
   setConnected(pid, con) { const p = this.G && this.G.ps.find(x => x.id === pid); if (p) p.con = con; },
   rename(pid, n) { const p = this.G && this.G.ps.find(x => x.id === pid); if (p) p.n = n; },
@@ -1830,8 +1920,14 @@ const Game = {
     const L = LEVELS[G.li], P = CONFIG.PHASE;
     const go = G.pt > P.MIN_SKIP && [CI.JP, CI.IP, CI.FP].some(i => I.pressed(Net.pid, i));
     switch (G.ph) {
-      case 'card': if (G.pt > P.CARD || go) { this.setPhase('busIn'); this.sfx('engine'); } break;
-      case 'busIn': L.step(G, dt, false); if (G.pt > P.BUS_IN) { this.setPhase('play'); this.sfx('bell'); } break;
+      case 'story':
+        if (this.gate()) {
+          G.sp++; G.ok = []; G.pt = 0;
+          if (G.sp >= STORY[G.li].length) { this.setPhase('busIn'); this.sfx('engine'); } else this.sfx('pop');
+        }
+        break;
+      case 'busIn': L.step(G, dt, false); if (G.pt > P.BUS_IN) { this.setPhase('howto'); this.sfx('pop'); } break;
+      case 'howto': L.step(G, dt, false); if (this.gate()) { this.setPhase('play'); this.sfx('bell'); } break;
       case 'play':
         L.step(G, dt, true);
         if (G.luck <= 0) { this.setPhase('oops'); this.sfx('oops'); }
@@ -1844,6 +1940,15 @@ const Game = {
     }
     if (G.ban) { G.ban.t -= dt; if (G.ban.t <= 0) G.ban = null; }
     this.consume();
+  },
+  // Text pages stay up until every connected traveler presses Space / E / F / tap.
+  gate() {
+    const G = this.G; if (!Array.isArray(G.ok)) G.ok = [];
+    if (G.pt < P_GATE) return false;
+    const any = id => [CI.JP, CI.IP, CI.FP].some(i => I.pressed(id, i));
+    if (G.ok.includes(Net.pid) && any(Net.pid) && G.ps.length > 1) return true; // driver says "let's go"
+    for (const p of G.ps) if (this.isOn(p.id) && !G.ok.includes(p.id) && any(p.id)) { G.ok.push(p.id); this.sfx('tap'); }
+    return G.ps.every(p => !this.isOn(p.id) || G.ok.includes(p.id));
   },
   finishLevel() {
     const G = this.G, L = LEVELS[G.li], LC = CONFIG.LUCK;
@@ -1863,6 +1968,7 @@ const Game = {
 };
 
 /* ---- Cosmetic particles + floating text (local only, never simulated) ---- */
+const P_GATE = 0.5; // seconds before a text page accepts a press
 const HUDS = { flash: 0, ft: 0, luckShown: 100 };
 const FX = {
   ps: [], tx: [], flashT: 0,
@@ -3150,7 +3256,8 @@ const easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
 
 function drawHUD(c, G, me, t, dt) {
   const L = LEVELS[G.li], mp = Array.isArray(G.lv.p) ? G.lv.p.find(p => p.id === me) : null;
-  fillRR(c, 8, 6, 1124, 64, 8, 'rgba(40,22,36,0.8)', OUTLINE, 4);
+  const compact = (SCREEN.hudR || 0) > 150;
+  fillRR(c, 8, 6, compact ? Math.max(820, 1264 - SCREEN.hudR) : 1104, compact ? 72 : 64, 8, 'rgba(40,22,36,0.8)', OUTLINE, 4);
   fitTxt(c, 'Stop ' + (G.li + 1) + '/7 · ' + L.name, 24, 24, 18, 432, '#ffe9b0', 'left', '#3a1a08');
   // Luck meter (shared)
   HUDS.luckShown += (G.luck - HUDS.luckShown) * Math.min(1, dt * 6);
@@ -3165,18 +3272,22 @@ function drawHUD(c, G, me, t, dt) {
   txt(c, 'LUCK ' + Math.round(G.luck), lx + lw / 2, ly + 15, 17, '#fff', 'center', '#3a1a08');
   c.restore();
   // stamina, ammo, ring (my own)
+  // (on 16:9 phones the corner buttons cover the right end of the bar, so these tuck under the Luck meter)
   if (mp) {
+    const K = compact ? { ex: 516, ey: 58, es: 0.36, bx: 532, by: 52, bw: 104, gx: 668, gy: 58, ax: 694, rx: 772, ry: 58 }
+                      : { ex: 830, ey: 32, es: 0.45, bx: 850, by: 16, bw: 120, gx: 990, gy: 30, ax: 1026, rx: 1080, ry: 32 };
     if (mp.st != null && (G.li === 1 || G.li === 3 || G.li === 6)) {
-      drawEggs(c, 846, 32, 0.45, t); fillRR(c, 866, 16, 120, 14, 6, '#3a1a08', '#fff', 2);
-      fillRR(c, 868, 18, 116 * mp.st / 100, 10, 5, mp.ti ? '#e2452a' : '#4ac0ff'); txt(c, mp.ti ? 'PUFFED' : 'STAMINA', 926, 42, 11, '#fff', 'center', '#3a1a08');
+      drawEggs(c, K.ex, K.ey, K.es, t); fillRR(c, K.bx, K.by, K.bw, 14, 6, '#3a1a08', '#fff', 2);
+      fillRR(c, K.bx + 2, K.by + 2, (K.bw - 4) * mp.st / 100, 10, 5, mp.ti ? '#e2452a' : '#4ac0ff');
+      if (!compact) txt(c, mp.ti ? 'PUFFED' : 'STAMINA', K.bx + 60, 42, 11, '#fff', 'center', '#3a1a08');
     }
-    if (mp.ammo != null && (G.li === 5 || mp.ammo > 0)) { drawRevolver(c, 1010, 30, 6, 0, 1); txt(c, '× ' + mp.ammo, 1046, 30, 20, mp.ammo ? '#fff' : '#ff8a6a', 'left', '#3a1a08'); }
-    if (mp.ring > 0) { drawRingIcon(c, 1100, 32, 0.7, t); txt(c, Math.ceil(mp.ring), 1100, 32, 14, '#fff', 'center', '#3a1a08'); }
+    if (mp.ammo != null && (G.li === 5 || mp.ammo > 0)) { drawRevolver(c, K.gx, K.gy, compact ? 5 : 6, 0, 1); txt(c, '× ' + mp.ammo, K.ax, K.gy, compact ? 16 : 20, mp.ammo ? '#fff' : '#ff8a6a', 'left', '#3a1a08'); }
+    if (mp.ring > 0) { drawRingIcon(c, K.rx, K.ry, compact ? 0.55 : 0.7, t); txt(c, Math.ceil(mp.ring), K.rx, K.ry, 14, '#fff', 'center', '#3a1a08'); }
   }
   // player list with connection dots
   if (Net.mode !== 'solo') {
     G.ps.forEach((p, i) => {
-      const y = 86 + i * 22; fillRR(c, 1140, y - 10, 134, 20, 8, 'rgba(60,25,8,0.5)');
+      const y = (compact ? 20 + SCREEN.hudR * 0.42 : 86) + i * 22; fillRR(c, 1140, y - 10, 134, 20, 8, 'rgba(60,25,8,0.5)');
       circ(c, 1150, y, 5, p.con ? '#5ae05a' : '#b9b0a5'); drawFaceIcon(c, p.ch, 1166, y, 8, 1);
       txt(c, p.n.slice(0, 10), 1180, y + 1, 13, p.id === me ? '#ffe14a' : '#fff', 'left');
     });
@@ -3184,13 +3295,109 @@ function drawHUD(c, G, me, t, dt) {
   if (L.hud) L.hud(c, G, G.lv, me, t);
 }
 
-function drawPostcard(c, G, t) {
+/* ---- Road scenes: the intro, the stories between stops and the lobby ----
+   All share one roadside: sky, mesas, a two-lane road and the tour bus. */
+function drawRoadside(c, t, o) {
+  const sc = o.scroll || 0;
+  paintSky(c, 0, 560, o.top || '#f4874a', o.bot || '#ffe0a0'); paintSun(c, 980, 200, 56); paintClouds(c, t, 90, sc * 0.05);
+  paintMesas(c, 500, '#c8643a', 71, sc * 0.15, 1.2); paintMesas(c, 540, '#a8492a', 72, sc * 0.35, 0.9);
+  c.fillStyle = '#d8a860'; c.fillRect(0, 536, 1280, 184); c.fillStyle = '#c99a52'; c.fillRect(0, 536, 1280, PIX);
+  c.fillStyle = '#56575f'; c.fillRect(0, 552, 1280, 64); c.fillStyle = '#6c6d76'; c.fillRect(0, 552, 1280, PIX); c.fillStyle = '#44454c'; c.fillRect(0, 612, 1280, PIX);
+  c.fillStyle = '#f2e6a0'; for (let x = -(sc % 120); x < 1280; x += 120) c.fillRect(Math.round(x / PIX) * PIX, 582, 60, PIX);
+  for (let i = 0; i < 4; i++) paintCactus(c, ((i * 380 + 120 - sc) % 1600 + 1600) % 1600 - 100, 544, 0.7);
+  const rnd = seeded(9); c.fillStyle = '#c4914a';
+  for (let i = 0; i < 26; i++) { const x = ((rnd() * 1400 - sc * 1.2) % 1400 + 1400) % 1400 - 60, y = 628 + Math.floor(rnd() * 22) * PIX; c.fillRect(Math.round(x / PIX) * PIX, y, PIX * 2, PIX); }
+  const B = o.bus;
+  if (B) {
+    if (B.moving) for (let i = 0; i < 5; i++) circ(c, B.x - 260 * B.s - i * 30 + Math.sin(t * 20 + i) * 6, B.y - 18 - i * 6, 12 + i * 4, 'rgba(210,180,140,' + (0.4 - i * 0.07) + ')');
+    drawBus(c, B.x, B.y, B.s, B.faces, t, { moving: B.moving });
+    if (o.smoke) drawSmoke(c, B.x + 232 * B.s, B.y - 70 * B.s, o.smoke, t);
+  }
+}
+function drawSmoke(c, x, y, amt, t) {
+  const a = c.globalAlpha;
+  for (let i = 0; i < 9; i++) {
+    const ph = (t * 0.45 + i / 9) % 1, r = 10 + ph * 38;
+    c.globalAlpha = a * clamp(amt, 0, 1) * (1 - ph) * 0.85;
+    circ(c, x + ph * 70 + Math.sin(t * 2 + i * 1.7) * 10, y - ph * 300, r, ph < 0.25 ? '#4a4650' : ph < 0.6 ? '#7a7680' : '#b4b0ba');
+  }
+  c.globalAlpha = a;
+}
+/* A storybook text box (on the pixel layer). Its text is drawn crisp afterwards. */
+function drawDialog(c, o) {
+  const x = 100, y = o.y || 80, w = 1080, h = o.h || 196, fx = o.face ? 120 : 0;
+  fillRR(c, x + 8, y + 8, w, h, 12, 'rgba(20,10,20,0.35)');
+  fillRR(c, x, y, w, h, 12, '#fff8e8', OUTLINE, 4);
+  if (o.face) { fillRR(c, x + 20, y + 24, 92, 92, 6, '#ffe9c8', '#c9a27a', 4); drawFaceIcon(c, o.face, x + 66, y + 74, 30, 1); txt(c, CHARACTERS[o.face].name, x + 66, y + 136, 16, '#7a3b16'); }
+  if (o.kicker) txt(c, o.kicker, x + 30 + fx, y + 28, 16, '#c4561a', 'left');
+  if (o.title) txt(c, o.title, x + 30 + fx, y + (o.kicker ? 62 : 44), 30, '#7a3b16', 'left');
+  if (o.text) wrapText(c, o.text, x + 30 + fx, y + (o.kicker ? 104 : o.title ? 92 : 50), w - 60 - fx, 30, 22, '#4a3020', 'left');
+  if (o.prompt && Math.floor(nowMs() / 450) % 3) txt(c, o.prompt, x + w - 24, y + h - 22, 16, '#c4561a', 'right');
+}
+/* Who's ready? A strip of faces and a prompt under every page that waits for a press. */
+function drawGate(c, G, t, py) {
+  py = py || 692;
+  const me = Net.pid, ok = Array.isArray(G.ok) ? G.ok : [], live = G.ps.filter(p => p.con !== false), multi = G.ps.length > 1;
+  const tap = Input.touchUsed ? 'Tap anywhere' : 'Press Space';
+  let msg;
+  if (!ok.includes(me)) msg = '▶ ' + tap + ' to continue';
+  else {
+    const wait = live.filter(p => !ok.includes(p.id)).map(p => p.n);
+    msg = wait.length ? 'Waiting for ' + wait.slice(0, 4).join(', ') + (wait.length > 4 ? '…' : '') + (Net.isHostish() ? ' — press again to go on without them' : '') : '✓ Here we go!';
+  }
+  if (multi) {
+    const n = G.ps.length, w = Math.min(64, 900 / n), x0 = 640 - (n - 1) * w / 2;
+    fillRR(c, x0 - w / 2 - 10, py - 74, n * w + 20, 44, 8, 'rgba(40,22,36,0.7)');
+    G.ps.forEach((p, i) => {
+      const x = x0 + i * w, y = py - 52; drawFaceIcon(c, p.ch, x, y, 14, 1);
+      if (ok.includes(p.id)) txt(c, '✓', x + 14, y + 10, 16, '#7dff6a', 'center', '#1c1a33');
+      else if (p.con === false) { c.globalAlpha = 0.6; fillRR(c, x - 15, y - 15, 30, 30, 2, '#1c1a33'); c.globalAlpha = 1; }
+    });
+  }
+  const blink = !ok.includes(me) && Math.floor(t * 2.2) % 2 === 0;
+  txt(c, msg, 640, py, 20, blink ? '#ffe14a' : '#fff', 'center', '#3a1a08');
+}
+/* ---- The scenes between stops: the bus on the road, plus a flashback card ---- */
+const STORY = [
+  [ { face: 'wayne', title: 'Back on the road!', text: 'Wayne gave the engine one good kick, and the bus coughed back to life. Mostly.' },
+    { face: 'wayne', title: '"I know this road!"', text: '"This is where Grandpa\'s sheep used to make a break for it. Every. Single. Morning."' },
+    { memory: 'Young Wayne had to get the whole flock across the highway before the milk trucks came — and the flock was led by a stubborn sheep named Boo Boo Raisins.' },
+    { title: 'Uh oh…', text: 'Boo Boo Raisins just broke out of the pasture again. There\'s only one way to get sheep across a road: hop like a sheep!' } ],
+  [ { face: 'wayne', title: '"There\'s the old farm!"', text: '"And there\'s Grandpa on the porch, resting his eyes. Just like always."' },
+    { memory: 'Every summer, young Wayne snuck fizzy bottles out of Grandpa\'s cabinet and poured them into the horses\' trough. The horses LOVED it. Grandpa did not.' },
+    { title: 'For old times\' sake', text: 'The horses look thirsty. Grandpa looks sleepy. What could possibly go wrong?' } ],
+  [ { face: 'wayne', title: '"Let me show you the barn."', text: '"I\'m just going to check the feed," Wayne said, and wandered off toward the cows.' },
+    { memory: 'At eight years old, Wayne stuck his head through a cow stanchion to grab a dropped cookie. It took the whole family to wiggle him back out.' },
+    { title: '*CLUNK*', text: 'Years later… he did it again. And the cow has her eye on his hat.' } ],
+  [ { face: 'wayne', title: '"Is that… the MILKMAN?"', text: '"He\'s still delivering out here? Everybody stay calm. And maybe hide."' },
+    { memory: 'Young Wayne once locked the milkman in the barn "just to see what would happen." Nobody remembers why. The milkman remembers.' },
+    { title: 'He\'s back', text: 'He has a truck full of milk and a very long memory. Lock every barn door before he gets out!' } ],
+  [ { face: 'wayne', title: '"My old shortcut!"', text: '"I walked to school along the top of that fence every day. Well — most days."' },
+    { memory: 'Young Wayne made it across the fence rail on most mornings. The other mornings are the reason the pond out back smells like that.' },
+    { title: 'Everybody up!', text: 'Now the whole family is walking it. Balance. Don\'t look down. DEFINITELY don\'t fall in.' } ],
+  [ { face: 'wayne', title: 'Out to the Back 40', text: 'Wayne drove the bus way out past the fields, where the gophers live. "Grandpa called this the Back 40."' },
+    { memory: 'Grandpa paid young Wayne a nickel for every gopher he chased back down its hole with a pellet gun. Wayne got rich. The gophers got organized.' },
+    { title: 'They\'re back', text: 'The gophers have unionized. Grab a pellet gun — and whatever you do, don\'t hit Boo Boo Raisins.' } ],
+  [ { face: 'wayne', title: '"Next stop: the GRAND CANYON!"', text: 'Wayne put the pedal down. "I\'ve waited my whole life for this!"' },
+    { memory: 'When Wayne was a kid, the family car ran out of gas ten miles from the Grand Canyon. They turned around and never saw it.' },
+    { title: '*sputter* … *sputter* …', text: 'The bus is out of gas. Ten miles from the canyon. Not this time — everybody RUN for the overlook!' } ]
+];
+function renderStory(c, G, t) {
+  const pages = STORY[G.li], pg = pages[Math.min(G.sp, pages.length - 1)];
+  const top = ['#f4874a', '#f59a4a', '#f08a5a', '#e9805a', '#f59a4a', '#f4874a', '#ff7a4a'][G.li];
+  drawRoadside(c, t, { scroll: t * 260, top, bus: { x: 560 + Math.sin(t * 0.6) * 50, y: 600, s: 0.9, faces: BUS_ALL, moving: true } });
+  const kicker = 'Stop ' + (G.li + 1) + ' of 7 · ' + LEVELS[G.li].name;
+  if (pg.memory) drawMemory(c, G, t, pg.memory);
+  else drawDialog(c, { face: pg.face, kicker, title: pg.title, text: pg.text });
+}
+/* A flashback "postcard" from Wayne's childhood, sliding up over the road. */
+function drawMemory(c, G, t, text) {
   const L = LEVELS[G.li], k = easeOut(G.pt * 2.5);
-  c.fillStyle = 'rgba(30,12,4,' + 0.55 * k + ')'; c.fillRect(0, 0, 1280, 720);
-  c.save(); c.translate(640, Math.round((372 + (1 - k) * 400) / PIX) * PIX);
+  c.fillStyle = 'rgba(30,12,4,' + 0.45 * k + ')'; c.fillRect(0, 0, 1280, 720);
+  c.save(); c.translate(640, Math.round((330 + (1 - k) * 400) / PIX) * PIX);
   fillRR(c, -412, -224, 840, 460, 16, 'rgba(20,10,20,0.35)');
   fillRR(c, -420, -232, 840, 460, 16, '#fff8e8', OUTLINE, 4);
-  // picture side
+  // the picture (sepia: it's a memory)
   c.save(); c.beginPath(); c.rect(-396, -208, 400, 412); c.clip();
   paintSky(c, -208, 84, G.li === 6 ? '#ff8a4a' : '#f59a4a', '#ffe0a0', 6, -396, 400);
   paintSun(c, -120, -120, 26);
@@ -3201,29 +3408,154 @@ function drawPostcard(c, G, t) {
     () => { drawHorse(c, -190, 190, 0.9, 1, { t, wob: 0.8 }); drawBottle(c, -60, 150, 1.6); },
     () => { drawCow(c, -170, 190, 1, 1, { t, neck: 20 }); drawFaceIcon(c, 'wayne', -50, 100, 26, -1); },
     () => { drawMilkman(c, -200, 195, 0.9, 1, t, { walk: 1 }); for (let i = 0; i < 3; i++) fillRR(c, -100 + i * 26, 120 + (i % 2) * 20, 16, 24, 2, '#fff', '#3a6fc4', 2); },
-    () => { paintFence(c, -396, 4, 150, 80); drawFaceIcon(c, 'katie', -220, 40, 28, 1); c.fillStyle = '#5e4220'; c.fillRect(-396, 170, 400, 40); },
+    () => { paintFence(c, -396, 4, 150, 80); drawFaceIcon(c, 'wayne', -220, 40, 28, 1); c.fillStyle = '#5e4220'; c.fillRect(-396, 170, 400, 40); },
     () => { drawGopher(c, -230, 190, 1.4, 1, t, 'g'); drawGopher(c, -80, 180, 1.1, 0.7 + Math.sin(t * 3) * 0.3, t, 'gold'); },
-    () => { drawBus(c, -200, 190, 0.6, ['wayne', 'grace', 'cooper'], t, {}); paintCactus(c, -40, 200, 1); }
+    () => { drawCar(c, -200, 190, 150, 'car', '#3fa7d6', 1); paintCactus(c, -40, 200, 1); }
   ];
   scene[G.li] && scene[G.li]();
+  c.fillStyle = 'rgba(150,100,50,0.22)'; c.fillRect(-396, -208, 400, 412);
   c.restore();
   fillRR(c, -400, -212, 408, 420, 0, null, '#c9a27a', 4);
-  // writing side
+  // the writing
   line(c, 28, -190, 28, 190, '#d9c3a3', 2);
-  fillRR(c, 300, -204, 92, 110, 4, '#fff', '#e2552a', 3); for (let i = 0; i < 8; i++) { circ(c, 300 + i * 12.5, -204, 3, '#fff8e8'); circ(c, 300 + i * 12.5, -94, 3, '#fff8e8'); }
-  drawFingers(c, 346, -148, 1.1, t);
-  ring(c, 304, -90, 36, 'rgba(80,40,120,0.5)', 4);
-  txt(c, 'CYFT', 304, -98, 14, 'rgba(80,40,120,0.6)'); txt(c, 'STOP ' + (G.li + 1), 304, -80, 12, 'rgba(80,40,120,0.6)');
-  txt(c, 'Greetings from', 60, -170, 20, '#c4561a', 'left');
-  wrapText(c, L.name, 60, -126, 200, 34, 28, '#7a3b16', 'left');
-  wrapText(c, L.joke, 60, 30, 330, 28, 20, '#4a3020', 'left');
-  for (let i = 0; i < 3; i++) line(c, 60, 120 + i * 30, 390, 120 + i * 30, '#e3d0b0', 2);
-  txt(c, 'Stop ' + (G.li + 1) + ' of 7', 60, 180, 18, '#8a6a4a', 'left');
+  fillRR(c, 300, 92, 92, 110, 4, '#fff', '#e2552a', 3); for (let i = 0; i < 8; i++) { circ(c, 300 + i * 12.5, 92, 3, '#fff8e8'); circ(c, 300 + i * 12.5, 202, 3, '#fff8e8'); }
+  drawFingers(c, 346, 148, 1.1, t);
+  ring(c, 306, 100, 30, 'rgba(80,40,120,0.5)', 4);
+  txt(c, 'CYFT', 306, 92, 13, 'rgba(80,40,120,0.6)'); txt(c, 'STOP ' + (G.li + 1), 306, 110, 11, 'rgba(80,40,120,0.6)');
+  txt(c, 'FLASHBACK!', 60, -192, 16, '#c4561a', 'left');
+  txt(c, 'When Wayne was a kid…', 60, -158, 24, '#7a3b16', 'left');
+  wrapText(c, text, 60, -110, 340, 27, 18, '#4a3020', 'left');
+  txt(c, L.name, 60, 150, 14, '#8a6a4a', 'left');
+  txt(c, 'Stop ' + (G.li + 1) + ' of 7', 60, 176, 16, '#8a6a4a', 'left');
   c.restore();
-  if (G.pt > CONFIG.PHASE.MIN_SKIP) txt(c, Net.mode === 'client' ? 'Next stop coming up…' : 'Space / tap to skip', 640, 680, 18, '#fff', 'center', '#3a1a08');
 }
+/* ---- "How to play" card: stays up until everybody presses a button ---- */
+const HOWTO = [
+  { goal: 'Hop every sheep across the road. Crossed fingers give back Luck!',
+    keys: ['▲ / W / Space: hop forward', '◀ ▶ ▼ (A D S): hop sideways and back', 'Cars squash sheep — and squashed sheep cost Luck.'],
+    touch: ['Tap ▲ to hop forward, ◀ ▶ ▼ to hop around', 'Cars squash sheep — and squashed sheep cost Luck.'] },
+  { goal: 'Sneak fizzy bottles from Grandpa\'s cabinet to the horses\' trough. Don\'t get caught!',
+    keys: ['◀ ▶ walk · Space jump · E grabs a bottle, pours it, or tells Grandpa a story', 'When Grandpa looks your way, hold ▼ behind a hay bale to hide', 'Enough bottles starts a horse dance-off: jump on the beat!'],
+    touch: ['◀ ▶ walk · JUMP · ACT grabs a bottle, pours it, or tells Grandpa a story', 'When Grandpa looks your way, hold ▼ behind a hay bale to hide', 'Enough bottles starts a horse dance-off: JUMP on the beat!'] },
+  { goal: 'Wiggle Wayne\'s head out of the stanchion before the timer runs out.',
+    keys: ['Press ◀ then ▶ (A then D), over and over, to wiggle', 'E: shoo the cow before she eats Wayne\'s hat'],
+    touch: ['Tap ◀ then ▶, over and over, to wiggle', 'ACT: shoo the cow before she eats Wayne\'s hat'] },
+  { goal: 'Trap the milkman in the barn: lock every door before he slips out!',
+    keys: ['◀ ▶ move · Space jump · hold ▼ to duck under low beams', 'E at a door slams it · E again locks it', 'Keep away from the milkman — he costs Luck!'],
+    touch: ['◀ ▶ move · JUMP · hold ▼ to duck under low beams', 'ACT at a door slams it · ACT again locks it', 'Keep away from the milkman — he costs Luck!'] },
+  { goal: 'Walk the top rail of the fence all the way to the end. Don\'t fall in!',
+    keys: ['◀ ▶ lean against the wobble · hold ▼ to steady yourself', 'Space: hop up for crossed fingers', 'Watch out for gusts of wind!'],
+    touch: ['◀ ▶ lean against the wobble · hold ▼ to steady yourself', 'JUMP: hop up for crossed fingers', 'Watch out for gusts of wind!'] },
+  { goal: 'Pop the gophers back into their holes. Gold gophers count for 3!',
+    keys: ['Aim with the mouse (or arrow keys) · click or F to shoot', 'Out of pellets? Shoot an AMMO crate', 'Misses cost a little Luck. Don\'t hit Boo Boo Raisins!'],
+    touch: ['Tap a gopher to shoot it', 'Out of pellets? Tap an AMMO crate', 'Misses cost a little Luck. Don\'t hit Boo Boo Raisins!'] },
+  { goal: 'The bus is out of gas! Run along the rim to the Grand Canyon overlook.',
+    keys: ['◀ ▶ run · Space jumps the gaps · hold ▼ to duck', 'Watch the ground for falling rocks\' shadows', 'Grab the hand gun: F or click fires pellets'],
+    touch: ['◀ ▶ run · JUMP the gaps · hold ▼ to duck', 'Watch the ground for falling rocks\' shadows', 'Grab the hand gun: FIRE shoots pellets'] }
+];
+function drawHowTo(c, G, t) {
+  const L = LEVELS[G.li], H = HOWTO[G.li], k = easeOut(G.pt * 3), list = Input.touchUsed ? H.touch : H.keys;
+  const multi = G.ps.length > 1, foot = multi ? 120 : 64;
+  const hgt = 168 + wrapLines(H.goal, 800, 22).length * 30 + list.reduce((a, l) => a + wrapLines(l, 760, 18).length * 26 + 12, 0) + 16 + foot;
+  const top = Math.round(Math.max(80, 356 - hgt / 2));
+  c.fillStyle = 'rgba(30,12,4,' + 0.5 * k + ')'; c.fillRect(0, 0, 1280, 720);
+  c.save(); c.translate(0, Math.round((1 - k) * 300) + top - 90);
+  fillRR(c, 198, 98, 900, hgt, 16, 'rgba(20,10,20,0.35)');
+  fillRR(c, 190, 90, 900, hgt, 16, '#fff8e8', '#7a3b16', 6);
+  txt(c, 'How to play · Stop ' + (G.li + 1) + ' of 7', 640, 128, 20, '#c4561a');
+  txt(c, L.name, 640, 170, 36, '#7a3b16');
+  let y = 228; y += wrapText(c, H.goal, 640, y, 800, 30, 22, '#4a3020', 'center') * 30 + 18;
+  line(c, 250, y - 6, 1030, y - 6, '#e3d0b0', 2); y += 22;
+  for (const l of list) {
+    txt(c, '▶', 252, y, 16, '#e2552a', 'left');
+    y += wrapText(c, l, 280, y, 760, 26, 18, '#4a3020', 'left') * 26 + 12;
+  }
+  drawGate(c, G, t, 90 + hgt - 34);
+  c.restore();
+}
+/* ---- The lobby: everybody standing around the broken-down bus ---- */
+function lobbySpot(i) { return { x: 84 + i * 101, y: i % 2 ? 640 : 616 }; }
+function lobbyHit(x, y) {
+  let best = null, bd = 1e9;
+  CHAR_ORDER.forEach((id, i) => {
+    const p = lobbySpot(i), d = Math.abs(x - p.x);
+    if (d < 50 && y > p.y - charH(id) - 60 && y < p.y + 24 && d < bd) { bd = d; best = id; }
+  });
+  return best;
+}
+function drawLobbyPeople(c, t, R, me, hover, only) {
+  const order = CHAR_ORDER.map((id, i) => ({ id, i, p: lobbySpot(i) })).sort((a, b) => a.p.y - b.p.y);
+  for (const { id, i, p } of order) {
+    if (only && !only(id)) continue;
+    const owner = R.find(r => r.ch === id), mine = !!(owner && owner.p === me), lift = hover === id && !owner ? -PIX * 2 : 0;
+    drawChar(c, id, p.x, p.y + lift, { s: 1, f: p.x < 640 ? 1 : -1, t: t + i * 0.37, pose: mine ? 'cheer' : owner ? 'wave' : null });
+    const top = p.y + lift - charH(id) - 16;
+    drawTag(c, p.x, top, CHARACTERS[id].name, CHARACTERS[id].tag, true);
+    if (owner) {
+      const lbl = mine ? 'YOU' : owner.n.slice(0, 10), w = pmeasure(lbl, 13) + 14;
+      fillRR(c, p.x - w / 2, top - 40, w, 22, 4, mine ? '#5cb43a' : '#1c1a33', OUTLINE, 2);
+      txt(c, lbl, p.x, top - 30, 13, '#fff');
+      if (mine) youArrow(c, p.x, top - 58 + Math.sin(t * 5) * 4, '#ffe14a', t);
+    }
+  }
+}
+function renderLobbyScene(c, t) {
+  drawRoadside(c, t, { bus: { x: 640, y: 598, s: 1, faces: ['sheep'], moving: false }, smoke: 1 });
+  const R = UI.roster();
+  drawLobbyPeople(c, t, R, Net.pid, UI.hover);
+  const me = R.find(r => r.p === Net.pid);
+  txt(c, me && me.ch ? 'You\'re ' + CHARACTERS[me.ch].name + '!' : 'Who are you? Tap a traveler!', 640, 140, 40, '#fff8e0', 'center', '#7a1a08');
+  txt(c, me && me.ch ? (Net.mode === 'solo' ? 'Tap someone else to switch, or press Start.' : 'Tap someone else to switch.') : (Input.touchUsed ? 'Tap anyone standing by the bus.' : 'Click anyone by the bus (or use ◀ ▶).'), 640, 190, 20, '#fff', 'center', '#7a3b16');
+}
+/* ---- The intro: the bus rolls along, breaks down, and everybody piles out ---- */
+const Intro = {
+  pg: 0, pt: 0, scroll: 0, v: 1, done: false,
+  PAGES: [
+    { kicker: 'Welcome aboard!', title: 'The Cross Your Fingers Tour', text: 'Twelve travelers. One bus. Zero plans that have ever worked out.' },
+    { kicker: 'Where are we going?', title: 'All the way to the Grand Canyon!', text: 'Wayne is taking the whole family to see the Grand Canyon — the long way around, through all the places he grew up.' },
+    { kicker: 'The Wayne Chronicles', title: 'Every stop is a memory', text: 'Every stop is a moment from Wayne\'s childhood. Every one of them went wrong. So cross your fingers… you\'re going to need the luck.' },
+    { kicker: 'Uh oh.', title: '*clunk* … *sputter* … KA-PUFF!', text: 'Well. That is not a good sound.', anim: 2.4 },
+    { kicker: 'Twenty miles from anywhere', title: 'Everybody out!', text: 'While Wayne glares at the engine… which traveler are you?', anim: 3.6 }
+  ],
+  start() { this.pg = 0; this.pt = 0; this.scroll = 0; this.v = 1; this.done = false; },
+  next() {
+    if (this.pt < 0.35 || this.done) return;
+    const P = this.PAGES[this.pg];
+    if (P.anim && this.pt < P.anim) { this.pt = P.anim; return; }   // first press finishes the animation
+    this.pg++; this.pt = 0; Sound.sfx('pop');
+    if (this.pg === 3) Sound.sfx('sputter');
+    if (this.pg >= this.PAGES.length) this.finish();
+  },
+  finish() { this.done = true; this.pg = this.PAGES.length - 1; this.pt = 99; UI.introSeen = true; try { sessionStorage.setItem('cyft_intro', '1'); } catch (_) {} UI.show('lobby'); },
+  update(dt) {
+    const prev = this.pt; this.pt += dt;
+    if (this.pg < 3) this.v = 1; else if (this.pg === 3) this.v = Math.max(0, 1 - this.pt / 1.6); else this.v = 0;
+    this.scroll += this.v * 260 * dt;
+    if (this.pg === 3 && prev < 1.6 && this.pt >= 1.6) { Sound.sfx('pop'); Sound.sfx('rumble'); }
+  },
+  exitT(i) { return i * 0.24; },
+  render(c, t) {
+    const pg = this.pg, P = this.PAGES[pg], T = pg === 4 ? this.pt : pg > 4 ? 99 : -1;
+    const smoke = pg < 3 ? 0 : pg === 3 ? clamp((this.pt - 1.2) / 0.8, 0, 1) : 1;
+    const out = id => T >= this.exitT(CHAR_ORDER.indexOf(id));
+    const faces = BUS_ALL.filter(id => id === 'sheep' || !out(id));
+    const shake = pg === 3 && this.pt > 1.4 && this.pt < 1.9 ? Math.round(Math.sin(t * 60) * 2) * PIX : 0;
+    drawRoadside(c, t, { scroll: this.scroll, bus: { x: 640 + shake, y: 598, s: 1, faces, moving: this.v > 0.05 }, smoke });
+    if (pg === 3 && this.pt > 1.6 && this.pt < 2.2) { c.globalAlpha = 1 - (this.pt - 1.6) / 0.6; circ(c, 640 + 240, 520, 40 + (this.pt - 1.6) * 160, '#9a96a0'); c.globalAlpha = 1; }
+    if (T >= 0) {
+      const door = { x: 640 + 206, y: 600 };
+      CHAR_ORDER.forEach((id, i) => {
+        const t0 = this.exitT(i); if (T < t0) return;
+        const p = lobbySpot(i), k = clamp((T - t0) / 1.0, 0, 1), e = easeOut(k);
+        const x = lerp(door.x, p.x, e), y = lerp(door.y, p.y, k);
+        drawChar(c, id, x, y, { s: 1, f: k < 1 ? (p.x < door.x ? -1 : 1) : p.x < 640 ? 1 : -1, t: t + i * 0.37, walk: k < 1 ? 1 : 0 });
+      });
+    }
+    drawDialog(c, { kicker: P.kicker, title: P.title, text: P.text, prompt: (P.anim && this.pt < P.anim) ? '' : '▶ ' + (Input.touchUsed ? 'Tap' : 'Space') + ' to continue' });
+  }
+};
 function drawBusPhase(c, G, t) {
-  const P = CONFIG.PHASE, faces = G.ps.map(p => p.ch), y = 712;
+  const P = CONFIG.PHASE, faces = BUS_ALL, y = 712;
   let k, x, shown;
   if (G.ph === 'busIn') { k = G.pt / P.BUS_IN; x = lerp(-320, 520, easeOut(k / 0.6)); shown = k < 0.7 ? faces : faces.slice(0, Math.max(0, Math.round(faces.length * (1 - (k - 0.7) / 0.3)))); }
   else { k = G.pt / P.BUS_OUT; x = k < 0.45 ? lerp(-320, 520, easeOut(k / 0.45)) : lerp(520, 1650, Math.pow((k - 0.45) / 0.55, 2)); shown = k < 0.25 ? [] : faces; }
@@ -3234,7 +3566,7 @@ function drawBusPhase(c, G, t) {
   if (G.ph === 'busIn') {
     if (G.li === 6 && k > 0.5) txt(c, '*sputter* … OUT OF GAS!', 640, 320, 36, '#fff', 'center', '#7a1a08');
     else if (k > 0.6) txt(c, 'Everybody out!', 640, 320, 40, '#fff', 'center', '#7a1a08');
-    txt(c, LEVELS[G.li].hint, 640, 380, 22, '#ffe9b0', 'center', '#3a1a08');
+    txt(c, 'Stop ' + (G.li + 1) + ': ' + LEVELS[G.li].name, 640, 380, 26, '#ffe9b0', 'center', '#3a1a08');
   } else txt(c, 'All aboard!', 640, 320, 40, '#fff', 'center', '#7a1a08');
 }
 function drawOops(c, G, t) {
@@ -3269,7 +3601,7 @@ function renderPhoto(c, G, t, menu) {
   paintSky(c, 0, 720, '#ff7a4a', '#ffd9a0'); paintSun(c, 1000, 200, 50);
   paintMesas(c, 460, '#d0704a', 41, 0, 1.2); paintMesas(c, 520, '#b5502e', 42, 300, 1.0);
   c.fillStyle = '#c0643a'; c.fillRect(0, 560, 1280, 160); c.fillStyle = '#e0985a'; c.fillRect(0, 560, 1280, 8);
-  drawBus(c, 1120, 590, 0.45, [], t, {});
+  drawBus(c, 1160, 590, 0.45, ['sheep'], t, {});
   // banner
   line(c, 250, 80, 250, 340, '#5a3418', 8); line(c, 1030, 80, 1030, 340, '#5a3418', 8);
   const top = [], bot = [];
@@ -3279,10 +3611,10 @@ function renderPhoto(c, G, t, menu) {
   for (let i = 0; i + 3 < top.length; i += 2) { line(c, top[i], top[i + 1], top[i + 2], top[i + 3], '#ffd23f', 8); line(c, bot[i], bot[i + 1], bot[i + 2], bot[i + 3], '#ffd23f', 8); }
   txt(c, 'Tour Survived!', 640, 146 + Math.sin(t * 3) * 3, 56, '#ffd23f', 'center', '#7a1a08');
   // all twelve, kids in front
-  const back = ['jacob', 'dallin', 'sarah', 'wayne', 'grace', 'katie', 'kristen', 'erin'], front = ['norah', 'grant', 'matthew', 'cooper'];
+  const back = CHAR_ORDER.filter(id => CHARACTERS[id].prop === PROP_ADULT), front = CHAR_ORDER.filter(id => CHARACTERS[id].prop !== PROP_ADULT);
   const players = G ? G.ps : [];
   const tag = (id, x, y, s) => { const p = players.find(q => q.ch === id); if (p) drawTag(c, x, y - charH(id) * s - 16, p.n, CHARACTERS[id].tag, true); };
-  back.forEach((id, i) => { const x = 230 + i * 117, s = 0.92; drawChar(c, id, x, 600, { s, f: i < 4 ? 1 : -1, t: t + i * 0.7, pose: i % 3 === 1 ? 'cheer' : 'wave' }); tag(id, x, 600, s); });
+  back.forEach((id, i) => { const x = 170 + i * 112, s = 0.92; drawChar(c, id, x, 600, { s, f: i < 4 ? 1 : -1, t: t + i * 0.7, pose: i % 3 === 1 ? 'cheer' : 'wave' }); tag(id, x, 600, s); });
   front.forEach((id, i) => { const x = 420 + i * 150, s = 1; drawChar(c, id, x, 690, { s, f: i < 2 ? 1 : -1, t: t + i, pose: 'wave' }); tag(id, x, 690, s); });
   if (menu) return;
   const tot = (G.tour.stars || []).reduce((a, b) => a + (b || 0), 0);
@@ -3300,7 +3632,7 @@ function renderMenu(c, t) {
   for (let i = 0; i < 4; i++) paintCactus(c, ((i * 380 - t * 120) % 1600 + 1600) % 1600 - 100, 590, 0.7);
   const bx = 640 + Math.sin(t * 0.6) * 120;
   for (let i = 0; i < 4; i++) circ(c, bx - 260 - i * 28 + Math.sin(t * 20 + i) * 5, 650 - i * 6, 12 + i * 4, 'rgba(210,180,140,' + (0.4 - i * 0.08) + ')');
-  drawBus(c, bx, 668, 0.8, CHAR_ORDER, t, { moving: true });
+  drawBus(c, bx, 668, 0.8, BUS_ALL, t, { moving: true });
   drawSheep(c, bx - 330 + Math.sin(t * 2) * 20, 690, 1.1, 1, { t, run: true });
   if (UI.screen === 'title') {
     c.save(); c.translate(640, 152);
@@ -3316,12 +3648,13 @@ function renderMenu(c, t) {
    10. UI — DOM screens: title, join, lobby, messages, pause
    ===================================================================== */
 const $ = id => document.getElementById(id);
+const R0 = (R, id) => R.some(r => r.ch === id && r.p !== Net.pid); // claimed by someone else
 const UI = {
-  screen: 'title', nameT: null,
+  screen: 'title', nameT: null, introSeen: (() => { try { return sessionStorage.getItem('cyft_intro') === '1'; } catch (_) { return false; } })(),
   init() {
-    $('btnSolo').onclick = () => { Sound.unlock(); Net.startSolo(); };
-    $('btnHost').onclick = () => { Sound.unlock(); if (Net.configured()) Net.host(); };
-    $('btnJoin').onclick = () => { Sound.unlock(); this.show('join'); this.joinMsg(''); setTimeout(() => $('codeIn').focus(), 50); };
+    $('btnSolo').onclick = () => { Sound.unlock(); this.phoneFullscreen(); Net.startSolo(); };
+    $('btnHost').onclick = () => { Sound.unlock(); this.phoneFullscreen(); if (Net.configured()) Net.host(); };
+    $('btnJoin').onclick = () => { Sound.unlock(); this.phoneFullscreen(); this.show('join'); this.joinMsg(''); setTimeout(() => $('codeIn').focus(), 50); };
     $('joinBack').onclick = () => { Net.leave(); };
     $('joinGo').onclick = () => this.joinFromField();
     $('codeIn').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
@@ -3336,29 +3669,33 @@ const UI = {
     let nm = ''; try { nm = localStorage.getItem('cyft_name') || ''; } catch (_) {}
     $('nameIn').value = nm;
     $('nameIn').addEventListener('input', () => this.onName());
-    // character cards, drawn once at a shared scale so heights compare honestly
-    const grid = $('charGrid');
-    for (const id of CHAR_ORDER) {
-      const C = CHARACTERS[id], d = document.createElement('button'); d.className = 'cc'; d.dataset.id = id;
-      const cv = document.createElement('canvas'); cv.width = 40; cv.height = 46;
-      const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.scale(1 / PIX, 1 / PIX); drawChar(c, id, 20 * PIX, 45 * PIX, { f: 1, t: 0.3, pose: 'wave', noShadow: true });
-      d.appendChild(cv);
-      const nmEl = document.createElement('div'); nmEl.textContent = C.name; d.appendChild(nmEl);
-      const ht = document.createElement('div'); ht.className = 'ht'; ht.textContent = inchesToFt(CONFIG.HEIGHTS[id]); d.appendChild(ht);
-      const by = document.createElement('div'); by.className = 'by'; d.appendChild(by);
-      d.onclick = () => this.pickChar(id);
-      grid.appendChild(d);
-    }
+    $('skipIntro').onclick = () => { Sound.unlock(); Intro.finish(); };
+    $('fsBtn').onclick = () => this.toggleFullscreen();
+    if (this.canFullscreen()) $('fsBtn').style.display = 'block';
   },
+  // ---- full screen (phones: Android goes truly full screen; on iPhone, Add to Home Screen does it) ----
+  canFullscreen() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled); },
+  isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  fullscreen(on) {
+    try {
+      if (on && !this.isFullscreen() && this.canFullscreen()) {
+        const d = document.documentElement, r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen();
+        Promise.resolve(r).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {});
+      } else if (!on && this.isFullscreen()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } catch (_) {}
+  },
+  toggleFullscreen() { Sound.unlock(); this.fullscreen(!this.isFullscreen()); },
+  phoneFullscreen() { if (Input.touchUsed) this.fullscreen(true); },
   show(s) {
-    this.screen = s;
+    if (s === 'lobby' && !this.introSeen) { s = 'intro'; Intro.start(); }
+    this.screen = s; this.hover = null; this.shownAt = nowMs(); $('cv').style.cursor = '';
     for (const el of document.querySelectorAll('.scr')) el.classList.toggle('on', el.id === 'scr-' + s);
-    $('pauseBtn').style.display = s === 'game' ? 'block' : 'none';
+    $('pauseBtn').style.display = s === 'game' ? 'block' : 'none'; if (typeof resize === 'function' && SCREEN.s) resize();
     if (s !== 'game') this.setPause(false);
     this.updateTouch();
     if (s === 'lobby') this.renderLobby();
   },
-  updateTouch() { $('touch').classList.toggle('on', Input.touchUsed && this.screen === 'game'); },
+  updateTouch() { Touch.key = ''; $('rotate').classList.toggle('on', Input.touchUsed && innerHeight > innerWidth * 1.05); },
   message(title, text, back, label) {
     $('msgTitle').textContent = title; $('msgText').textContent = text;
     const b = $('msgBtn'); b.style.display = back ? '' : 'none'; b.textContent = label || 'OK';
@@ -3377,10 +3714,27 @@ const UI = {
   pickChar(id) {
     Sound.unlock();
     const me = this.roster().find(r => r.p === Net.pid); if (!me) return;
-    const ch = me.ch === id && Net.mode !== 'solo' ? null : id;
+    if (me.ch === id) return;
+    if (Net.mode !== 'solo' && R0(this.roster(), id)) return;
+    const ch = id;
     if (Net.mode === 'client') Net.send('pick', { ch });
     else { const r = Net.roster.find(x => x.p === Net.pid); Net.setPick(r, ch); }
     Sound.sfx('pop');
+  },
+  // Lobby: tap / click a traveler on the canvas, or ◀ ▶ to walk through the free ones.
+  lobbyPoint(x, y, tap) {
+    const id = lobbyHit(x, y);
+    if (tap) { if (id) this.pickChar(id); return; }
+    this.hover = id; $('cv').style.cursor = id ? 'pointer' : '';
+  },
+  cycleChar(d) {
+    const R = this.roster(), me = R.find(r => r.p === Net.pid); if (!me) return;
+    let i = me.ch ? CHAR_ORDER.indexOf(me.ch) : d > 0 ? -1 : 0;
+    for (let k = 0; k < CHAR_ORDER.length; k++) {
+      i = (i + d + CHAR_ORDER.length) % CHAR_ORDER.length;
+      const id = CHAR_ORDER[i];
+      if (Net.mode === 'solo' || !R.some(r => r.ch === id && r.p !== Net.pid)) { if (id !== me.ch) this.pickChar(id); return; }
+    }
   },
   toggleReady() {
     const me = this.roster().find(r => r.p === Net.pid); if (!me || !me.ch) return;
@@ -3391,24 +3745,19 @@ const UI = {
     if (this.screen !== 'lobby') return;
     const R = this.roster(), me = R.find(r => r.p === Net.pid), solo = Net.mode === 'solo', host = Net.mode === 'host';
     const ig = Net.mode === 'client' ? !!(Net.lobby && Net.lobby.ig) : Net.inGame;
-    $('lobbyTitle').textContent = solo ? 'Solo Tour — pick anyone!' : host ? 'Your tour bus' : 'Pick your traveler';
     $('roomBox').style.display = solo ? 'none' : 'flex';
     if (!solo && Net.room) {
       $('roomCode').textContent = Net.room;
       $('shareLink').value = location.origin + location.pathname + '?room=' + Net.room + (Net.localTest ? '&local=1' : '');
     }
-    $('pcount').textContent = R.length + '/' + CONFIG.MAX_PLAYERS + ' aboard';
-    for (const el of $('charGrid').children) {
-      const id = el.dataset.id, owner = R.find(r => r.ch === id);
-      el.classList.toggle('mine', !!(owner && me && owner.p === me.p));
-      el.classList.toggle('taken', !!(owner && me && owner.p !== me.p && !solo));
-      el.querySelector('.by').textContent = owner ? (owner.p === Net.pid ? 'You' : owner.n) : '';
-    }
-    const ro = $('roster'); ro.textContent = '';
+    $('pcount').textContent = R.length + '/' + CONFIG.MAX_PLAYERS;
+    const ro = $('roster'); ro.textContent = ''; ro.style.visibility = solo ? 'hidden' : '';
     if (!solo) for (const r of R) {
       const d = document.createElement('span'); d.className = 'pl' + (r.rd ? ' rdy' : '');
       const dot = document.createElement('span'); dot.className = 'dot' + (r.con ? '' : ' off'); d.appendChild(dot);
-      d.appendChild(document.createTextNode((r.h ? '🚌 ' : '') + r.n + (r.ch ? ' · ' + CHARACTERS[r.ch].name : '') + (r.rd ? ' ✓' : '') + (r.w ? ' ⏳' : '')));
+      const nm = r.n.length > 11 ? r.n.slice(0, 10) + '…' : r.n;   // characters already wear name tags on the scene
+      d.title = r.n + (r.ch ? ' · ' + CHARACTERS[r.ch].name : '');
+      d.appendChild(document.createTextNode((r.h ? '🚌 ' : '') + nm + (r.rd ? ' ✓' : '') + (r.w ? ' ⏳' : '')));
       ro.appendChild(d);
     }
     $('readyBtn').style.display = solo ? 'none' : '';
@@ -3417,10 +3766,10 @@ const UI = {
     $('startBtn').style.display = solo || host ? '' : 'none';
     $('startBtn').disabled = host ? !R.some(r => r.rd) : false;
     let msg = '';
-    if (solo) msg = 'Pick a traveler (or just press Start for a surprise). Heights are to scale!';
-    else if (host) msg = R.length < 2 ? 'Share the code or link with family. Press Start when at least one traveler is Ready.' : R.some(r => r.rd) ? 'Ready when you are, driver!' : 'Waiting for someone to press Ready…';
-    else if (ig) msg = 'The tour is mid-stop — pick a traveler and you\'ll hop on at the next stop!';
-    else msg = me && me.ch ? (me.rd ? 'Waiting for the host to start the tour…' : 'Press Ready when you\'re set!') : 'Pick an unclaimed traveler.';
+    if (solo) msg = me && me.ch ? 'Press Start when you\'re ready!' : 'Pick a traveler, or press Start for a surprise.';
+    else if (host) msg = R.length < 2 ? 'Share the room code or link with the family!' : R.some(r => r.rd) ? 'Ready when you are, driver!' : 'Waiting for someone to press Ready…';
+    else if (ig) msg = 'The tour is mid-stop — pick a traveler and hop on at the next stop!';
+    else msg = me && me.ch ? (me.rd ? 'Waiting for the driver to start…' : 'Press Ready when you\'re set!') : 'Tap a traveler nobody has picked yet.';
     $('lobbyMsg').textContent = msg;
   },
   setPause(on) {
@@ -3439,12 +3788,37 @@ const UI = {
    ===================================================================== */
 const SCREEN = { k: 1 };
 const cv = $('cv'), ctx = cv.getContext('2d');
+const bg = $('bg'), bgx = bg.getContext('2d');
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight, s = Math.min(vw / 1280, vh / 720);
-  $('stage').style.transform = 'translate(' + (vw - 1280 * s) / 2 + 'px,' + (vh - 720 * s) / 2 + 'px) scale(' + s + ')';
+  const ox = (vw - 1280 * s) / 2, oy = (vh - 720 * s) / 2;
+  $('stage').style.transform = 'translate(' + ox + 'px,' + oy + 'px) scale(' + s + ')';
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.max(320, Math.round(1280 * s * dpr)); cv.height = Math.max(180, Math.round(720 * s * dpr));
-  SCREEN.k = cv.width / 1280;
+  SCREEN.k = cv.width / 1280; Object.assign(SCREEN, { s, ox, oy, vw, vh });
+  // Corner buttons: a column inside the side bar when there is one (wide phones),
+  // otherwise a row in the top-right corner, with the lobby bar kept clear of it.
+  const tb = $('topBtns'), col = ox >= 52, n = [...tb.children].filter(b => b.style.display !== 'none').length || 2;
+  const size = col ? clamp(Math.floor(ox - 16), 36, 46) : vh < 500 ? 40 : 46;
+  tb.classList.toggle('col', col); tb.style.setProperty('--tbs', size + 'px');
+  SCREEN.hudR = col ? 0 : Math.max(0, n * (size + 8) + 12 - ox) / s;
+  $('stage').style.setProperty('--tbr', SCREEN.hudR + 'px');
+  bg.width = Math.max(1, Math.ceil(vw / 4)); bg.height = Math.max(1, Math.ceil(vh / 4));
+  $('rotate').classList.toggle('on', Input.touchUsed && vh > vw * 1.05);
+  Touch.key = '';
+}
+/* Wide phones and odd windows: stretch the picture's edge pixels into the bars
+   around the stage, so the sky, road and ground carry on instead of black bars. */
+function paintBackdrop() {
+  const S = SCREEN, q = 4, W = bg.width, H = bg.height;
+  if (S.ox < 2 && S.oy < 2) return;
+  bgx.imageSmoothingEnabled = false;
+  const x0 = S.ox / q, y0 = S.oy / q, sw = 1280 * S.s / q, sh = 720 * S.s / q, cw = cv.width, ch = cv.height;
+  if (S.ox >= 2) { bgx.drawImage(cv, 0, 0, 2, ch, 0, y0, Math.ceil(x0) + 1, sh); bgx.drawImage(cv, cw - 2, 0, 2, ch, Math.floor(x0 + sw) - 1, y0, W - x0 - sw + 2, sh); }
+  if (S.oy >= 2) { bgx.drawImage(cv, 0, 0, cw, 2, x0, 0, sw, Math.ceil(y0) + 1); bgx.drawImage(cv, 0, ch - 2, cw, 2, x0, Math.floor(y0 + sh) - 1, sw, H - y0 - sh + 2); }
+  bgx.fillStyle = 'rgba(14,10,24,0.42)';
+  if (S.ox >= 2) { bgx.fillRect(0, 0, x0, H); bgx.fillRect(x0 + sw, 0, W, H); }
+  if (S.oy >= 2) { bgx.fillRect(x0, 0, sw, y0); bgx.fillRect(x0, y0 + sh, sw, H); }
 }
 /* Draw one pixel layer: paint into the 320×180 canvas, blow it up, then add its text. */
 function pixLayer(fn) {
@@ -3458,6 +3832,7 @@ function pixLayer(fn) {
 function pickMusic(g) {
   if (UI.screen !== 'game' || !g) return 'title';
   if (g.ph === 'photo') return 'finale';
+  if (g.ph === 'story') return 'title';
   if (g.li === 1 && g.lv && g.lv.dance > 0) return 'dance';
   return LEVELS[g.li].music;
 }
@@ -3484,24 +3859,48 @@ function frame(ts) {
   Sound.music(pickMusic(g));
   if (g && g.lv) {
     if (g.ph === 'photo') pixLayer(c => renderPhoto(c, g, t));
+    else if (g.ph === 'story') { pixLayer(c => renderStory(c, g, t)); drawGate(ctx, g, t); }
     else {
       pixLayer(c => LEVELS[g.li].render(c, g, g.lv, Net.pid, t));
       drawHUD(ctx, g, Net.pid, t, dt);
-      if (g.ph === 'card') pixLayer(c => drawPostcard(c, g, t));
-      else if (g.ph === 'busIn' || g.ph === 'busOut') pixLayer(c => drawBusPhase(c, g, t));
+      if (g.ph === 'busIn' || g.ph === 'busOut') pixLayer(c => drawBusPhase(c, g, t));
       else if (g.ph === 'oops') drawOops(ctx, g, t);
       else if (g.ph === 'results') drawResults(ctx, g, t);
-      else if (g.ph === 'play' && g.pt < 4) txt(ctx, LEVELS[g.li].hint, 640, 670, 20, '#fff', 'center', '#3a1a08');
+      else if (g.ph === 'howto') drawHowTo(ctx, g, t);
+      else if (g.ph === 'play' && g.pt < 4 && !Input.touchUsed) txt(ctx, LEVELS[g.li].hint, 640, 670, 20, '#fff', 'center', '#3a1a08');
     }
     if (g.ban) { const a = clamp(g.ban.t * 3, 0, 1); ctx.globalAlpha = a; fillRR(ctx, 240, 220, 800, 80, 20, 'rgba(60,25,8,0.75)', '#ffd23f', 4); txt(ctx, g.ban.s, 640, 260, 34, '#ffd23f', 'center', '#3a1a08'); ctx.globalAlpha = 1; }
     if (g.pz && Net.mode === 'client') { ctx.fillStyle = 'rgba(30,12,4,0.5)'; ctx.fillRect(0, 0, 1280, 720); txt(ctx, 'Paused by the driver', 640, 360, 48, '#fff', 'center', '#3a1a08'); }
   } else if (UI.screen === 'game') { pixLayer(c => renderMenu(c, t)); txt(ctx, 'Boarding the bus…', 640, 360, 40, '#fff', 'center', '#7a1a08'); }
+  else if (UI.screen === 'intro') { Intro.update(dt); pixLayer(c => Intro.render(c, t)); }
+  else if (UI.screen === 'lobby') pixLayer(c => renderLobbyScene(c, t));
   else pixLayer(c => renderMenu(c, t));
   if (FX.flashT > 0) { ctx.fillStyle = 'rgba(255,255,255,' + FX.flashT / 0.6 + ')'; ctx.fillRect(0, 0, 1280, 720); }
+  Touch.sync(g);
+  paintBackdrop();
+}
+/* Home-screen icon for iPhones (they want a PNG): a little pixel bus, drawn at boot. */
+function makeTouchIcon() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d');
+    x.fillStyle = '#f4874a'; x.fillRect(0, 0, 180, 180); x.fillStyle = '#ffd9a0'; x.fillRect(0, 100, 180, 80); x.fillStyle = '#c8643a'; x.fillRect(0, 118, 180, 62);
+    x.fillStyle = '#1c1a33'; x.fillRect(18, 52, 146, 82); x.fillStyle = '#ffd23f'; x.fillRect(24, 58, 134, 70);
+    x.fillStyle = '#bfe9ff'; for (let i = 0; i < 4; i++) x.fillRect(32 + i * 28, 66, 20, 22); x.fillStyle = '#e2552a'; x.fillRect(24, 96, 134, 10);
+    x.fillStyle = '#1c1a33'; x.fillRect(38, 124, 26, 26); x.fillRect(118, 124, 26, 26); x.fillStyle = '#bbbbbb'; x.fillRect(46, 132, 10, 10); x.fillRect(126, 132, 10, 10);
+    $('touchIcon').href = c.toDataURL('image/png');
+  } catch (_) {}
 }
 function boot() {
   UI.init(); Input.init(); resize();
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+  if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+  document.addEventListener('fullscreenchange', () => setTimeout(resize, 50));
+  document.addEventListener('webkitfullscreenchange', () => setTimeout(resize, 50));
+  document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch-zoom on iPhone
+  makeTouchIcon();
+  const standalone = (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || navigator.standalone;
+  if (Input.touchUsed && !standalone && !UI.canFullscreen()) $('fsNote').textContent = 'Tip: tap Share → "Add to Home Screen" to play full screen!';
   document.addEventListener('pointerdown', () => Sound.unlock(), { capture: true });
   // Pause when the tab loses focus (solo + host; the host's pause is broadcast).
   document.addEventListener('visibilitychange', () => {
@@ -3524,13 +3923,10 @@ function boot() {
     else UI.joinMsg('That room code looks odd. Codes are 4 letters.');
   }
   // Debug hook for testing (open the browser console): CYFT.skip() finishes the current stop.
-  window.CYFT = { Game, Net, View, LEVELS, CONFIG, skip() { if (Game.G && Game.G.lv) Game.G.lv.done = 1; } };
+  window.CYFT = { Game, Net, View, LEVELS, CONFIG, UI, Intro, Input, skip() { if (Game.G && Game.G.lv) Game.G.lv.done = 1; } };
   requestAnimationFrame(frame);
 }
 boot();
-</script>
-</body>
-</html>
 </script>
 </body>
 </html>

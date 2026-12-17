@@ -6,8 +6,31 @@ Grand Canyon rim. One shared **Luck Meter** keeps everyone in it together.
 
 - `index.html` is the whole game (Canvas 2D, no build step, no image or audio files).
 - `config.js` holds the Supabase Realtime credentials used for online multiplayer.
+- `manifest.webmanifest` and `icon.svg` let phones install the game to the home
+  screen so it opens full screen.
 
 Solo play works right away. Open `index.html` from any static web server.
+
+## How a tour goes
+
+1. **Intro.** The family rolls along on the bus while a welcome explains that the
+   Cross Your Fingers Tour is headed for the Grand Canyon. Then the bus breaks
+   down, smoke pours out, and everyone climbs off. **Skip intro** jumps ahead, and
+   the intro plays only once per browser tab.
+2. **Pick your traveler.** The whole family stands around the smoking bus. Tap or
+   click someone (or use ◀ ▶ and Enter) to be them. In order: Wayne, Kristen,
+   Jacob, Erin, Norah, Grant, Cooper, Sarah, Dallin, Matthew, Katie, Grace.
+3. **Story scenes.** Before every stop, a short scene shows how the gang got there
+   and a "Flashback!" postcard tells the moment from Wayne's childhood that the stop
+   replays.
+4. **How to play.** Each stop's instructions stay on screen until you press a
+   button. Online, they wait until **everyone** has pressed (faces get a ✓). The
+   host can press a second time to go on without stragglers.
+5. Play the stop, see the results, and ride the bus (every window full of family)
+   to the next one. After stop 7 comes the group photo.
+
+To change any story or instruction text, edit the `STORY` and `HOWTO` lists in
+`index.html`.
 
 ## 1. Create a free Supabase project
 
@@ -68,7 +91,8 @@ presses Host or Join.
    `KTRW`, plus a share link: `https://your-site/?room=KTRW`.
 2. Everyone else opens that link, which joins automatically, or presses **Join** and
    types the code.
-3. Each player types a name, picks an unclaimed traveler and presses **Ready**. The
+3. Each player types a name, taps an unclaimed traveler by the bus and presses
+   **Ready**. The
    host presses **Start Tour** once at least one player is ready.
 
 Notes:
@@ -80,6 +104,24 @@ Notes:
 - The host's browser runs the game. Keep that tab open and in front, because the game
   pauses when the host's tab is hidden.
 
+## Playing on phones
+
+Most of the family will play on phones, so the game is built for that:
+
+- **Turn the phone sideways.** The game is landscape only. In portrait it shows a
+  "rotate your phone" picture.
+- **Full screen.** On Android, tapping Solo, Host or Join switches to full screen
+  and locks landscape. The ⛶ button toggles it at any time.
+- **iPhone.** Safari can't hide its bars for web pages. For true full screen, tap
+  **Share → Add to Home Screen**, then open the game from the new home-screen icon.
+  The title screen shows this tip on iPhones.
+- **Touch controls** appear only during play, outside the picture, sized for
+  thumbs. Each stop shows only the buttons it needs: a D-pad for the sheep crossing,
+  big ◀ ▶ for the stanchion wiggle, JUMP and ACT for the barn stops, and no buttons
+  at all for the shootout (just tap where you want to shoot).
+- The Pause, full-screen and mute buttons move into the side margin when the
+  screen is wider than the game. The top bar gets more compact on narrow phones.
+
 **Testing without Supabase:** add `?local=1` to the URL (for example
 `index.html?local=1`). Rooms then work between tabs of the same browser, which is
 handy for trying multiplayer on one computer.
@@ -88,6 +130,7 @@ handy for trying multiplayer on one computer.
 
 | Action | Keyboard | Touch | Mouse |
 |---|---|---|---|
+| Continue (story / how to play) | Space, E or F | Tap anywhere | Click |
 | Move / hop / lean | Arrows or WASD | ◀ ▶ ▲ ▼ | |
 | Jump | Space or Up | JUMP | |
 | Duck / steady | Down or S | ▼ | |
@@ -111,7 +154,7 @@ In the Gopher Shootout you aim with the mouse, by tapping, or with the arrow key
 ## Tuning
 
 All the numbers live in the `CONFIG` object at the top of the script in
-`index.html`: kids' heights, Luck costs, network tick rate, music tempo, level
+`index.html`: Luck costs, network tick rate, music tempo, level
 timings and more. Outfits and colors are in `CHARACTERS`.
 
 ## Art style
@@ -122,7 +165,9 @@ nearest-neighbour pixels (`PIX` = 4 screen units per art pixel).
 
 - Each traveler is built pixel by pixel from their entry in `CHARACTERS`, which
   sets hair style and colour, cap, glasses, beard, top pattern, legs and shoes.
-  The traveler's height comes from `CONFIG`, so the family still lines up to scale.
+  Each traveler's size comes from `CONFIG`, so the family still lines up to scale.
+  Heights aren't shown anywhere in the game.
+- Bus seats are set in `BUS_SEATS`, as window number and left/right side.
 - Animals, vehicles and props are drawn once, snapped to the pixel grid, given
   the navy outline (`OUTLINE` in the pixel-engine section), and cached.
 - Text uses a built-in pixel font (`FONT_SRC`). If you add new symbols to signs
