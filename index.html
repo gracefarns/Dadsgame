@@ -17,8 +17,14 @@
   html, body { margin: 0; height: 100%; background: #14121f; overflow: hidden; touch-action: none; overscroll-behavior: none; position: fixed; inset: 0; width: 100%;
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     font-family: "Lucida Console", Monaco, Menlo, Consolas, "Courier New", monospace; font-weight: bold; color: #2a1a10; }
-  #bg { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 0; }
-  #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; background: #000; z-index: 1; }
+  /* The margins around the picture: a calm, still pixel pattern (never moving). */
+  #bg { position: fixed; inset: 0; z-index: 0; background-color: #1d1a30;
+    background-image: repeating-conic-gradient(#221e38 0 25%, #1d1a30 0 50%); background-size: 16px 16px; }
+  #safe { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  button, input, a { touch-action: manipulation; }
+  * { -webkit-touch-callout: none; }
+  #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; background: #000; z-index: 1; box-shadow: 0 0 0 6px #0f0d1c; }
   #cv { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; display: block; image-rendering: pixelated; }
   .scr { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
   .scr.on { display: flex; }
@@ -69,16 +75,20 @@
      thumb-sized on phones (they sit in the side bars on wide screens). */
   #topBtns { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 8px); display: flex; gap: 8px; z-index: 20; }
   #topBtns.col { flex-direction: column; }
+  #tbGroup { display: flex; gap: inherit; }
+  #topBtns.col #tbGroup, #topBtns.split #tbGroup { flex-direction: column; }
+  #topBtns.split { justify-content: space-between; align-items: flex-start; }
   #topBtns button { width: var(--tbs, 46px); height: var(--tbs, 46px); padding: 0; font-size: calc(var(--tbs, 46px) * 0.43); border-radius: 0; background: #fff3dc; border: 4px solid #1c1a33; color: #1c1a33; box-shadow: inset 0 -4px 0 #ecd0a2, 0 4px 0 #1c1a33; touch-action: manipulation; }
   #pauseBtn, #fsBtn { display: none; }
   #touch { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 10; }
   #touch.on { display: block; }
-  .tb { position: absolute; display: none; box-sizing: border-box; border-radius: 0; background: rgba(28,26,51,.42); border: 4px solid rgba(255,248,232,.85);
+  .tb { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; line-height: 1; border-radius: 0; background: rgba(28,26,51,.42); border: 4px solid rgba(255,248,232,.85);
     box-shadow: inset 0 -6px 0 rgba(0,0,0,.3), inset 0 4px 0 rgba(255,255,255,.18), 0 4px 0 rgba(28,26,51,.6);
     color: #fff8e8; font-size: 30px; font-weight: bold; align-items: center; justify-content: center; pointer-events: auto; text-shadow: 3px 3px 0 rgba(0,0,0,.55); touch-action: none; }
-  .tb.show { display: flex; }
   .tb.down { background: rgba(255,200,80,.6); transform: translateY(3px); box-shadow: inset 0 -3px 0 rgba(0,0,0,.3), 0 1px 0 rgba(28,26,51,.6); }
-  .tb small { font-size: 17px; letter-spacing: 1px; }
+  .tb small { font-size: var(--tbf, 15px); letter-spacing: 1px; margin-top: 2px; }
+  .tb.word { font-size: var(--tbf, 15px); }
+  .tb.lit { background: rgba(255,210,63,.55); border-color: #ffd23f; }
   /* Phone held upright: ask for landscape */
   #rotate { position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #2a160c; color: #fff8e0; font-size: 22px; text-align: center; padding: 30px; box-sizing: border-box; }
   #rotate.on { display: flex; }
@@ -92,7 +102,7 @@
 </style>
 </head>
 <body>
-<canvas id="bg"></canvas>
+<div id="bg"></div><div id="safe"></div>
 <div id="stage">
   <canvas id="cv" width="1280" height="720"></canvas>
 
@@ -170,19 +180,11 @@
 
 </div>
 
-<div id="touch">
-  <div class="tb" id="tbL">◀</div>
-  <div class="tb" id="tbR">▶</div>
-  <div class="tb" id="tbU">▲</div>
-  <div class="tb" id="tbD">▼</div>
-  <div class="tb" id="tbJ"><small>JUMP</small></div>
-  <div class="tb" id="tbF"><small>FIRE</small></div>
-  <div class="tb" id="tbI"><small>ACT</small></div>
-</div>
+<div id="touch"></div>
 <div id="topBtns">
   <button id="pauseBtn" title="Pause (P / Esc)">⏸</button>
-  <button id="fsBtn" title="Full screen">⛶</button>
-  <button id="muteBtn" title="Mute">🔊</button>
+  <span id="tbGroup"><button id="fsBtn" title="Full screen">⛶</button>
+  <button id="muteBtn" title="Mute">🔊</button></span>
 </div>
 <div id="rotate"><div class="ph"></div><div>Turn your phone sideways<br>to ride the tour bus!</div><small>The game plays best in landscape.</small></div>
 
@@ -1209,14 +1211,8 @@ const Input = {
     });
     window.addEventListener('keyup', e => { if (KEYMAP[e.code]) this.keys[e.code] = false; });
     window.addEventListener('blur', () => { this.keys = {}; this.tch = {}; });
-    // Touch buttons
-    const tb = { tbL: ['L', [CI.LF]], tbR: ['R', [CI.RT]], tbU: ['UJ', [CI.UP, CI.JP]], tbD: ['D', [CI.DN]], tbJ: ['J', [CI.JP]], tbF: ['F', [CI.FP]], tbI: ['A', [CI.IP]] };
-    for (const id in tb) {
-      const el = document.getElementById(id), [b, cs] = tb[id];
-      const down = e => { e.preventDefault(); Sound.unlock(); this.tch[id] = b; el.classList.add('down'); for (const i of cs) this.press(i); try { el.setPointerCapture(e.pointerId); } catch (_) {} };
-      const up = e => { e.preventDefault(); delete this.tch[id]; el.classList.remove('down'); };
-      el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
-    }
+    // Touch buttons (see Touch below) and phone gestures
+    Touch.init();
     // Mouse / touch aim on the canvas
     const cv = document.getElementById('cv');
     const toView = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * CONFIG.VIEW_W, y: (e.clientY - r.top) / r.height * CONFIG.VIEW_H }; };
@@ -1229,9 +1225,21 @@ const Input = {
       if (e.pointerType === 'touch') { this.touchUsed = true; UI.updateTouch(); }
       if (UI.screen === 'intro') { Intro.next(); return; }
       if (UI.screen === 'lobby') { const q = toView(e); UI.lobbyPoint(q.x, q.y, true); return; }
-      const p = toView(e); this.aim.x = p.x; this.aim.y = p.y; this.mouseT = nowMs();
+      const p = toView(e);
+      // Sheep crossing on a phone: tap the road to hop forward, swipe to hop any way.
+      if (e.pointerType !== 'mouse' && Touch.swipeLevel()) { this.sw = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false }; return; }
+      this.aim.x = p.x; this.aim.y = p.y; this.mouseT = nowMs();
       if (e.button === 0 || e.pointerType !== 'mouse') this.press(CI.FP);
     });
+    const swMove = e => {
+      const w = this.sw; if (!w || w.id !== e.pointerId || w.done) return;
+      const dx = e.clientX - w.x, dy = e.clientY - w.y, d = Math.max(18, Math.min(innerWidth, innerHeight) * 0.05);
+      if (Math.abs(dx) < d && Math.abs(dy) < d) return;
+      w.done = true;
+      this.press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? CI.RT : CI.LF) : (dy > 0 ? CI.DN : CI.UP));
+    };
+    const swUp = e => { const w = this.sw; if (!w || w.id !== e.pointerId) return; this.sw = null; if (!w.done && e.type === 'pointerup') this.press(CI.UP); };
+    window.addEventListener('pointermove', swMove); window.addEventListener('pointerup', swUp); window.addEventListener('pointercancel', swUp);
     cv.addEventListener('contextmenu', e => e.preventDefault());
     window.addEventListener('touchstart', () => { if (!this.touchUsed) { this.touchUsed = true; UI.updateTouch(); } }, { passive: true });
     if (window.matchMedia && matchMedia('(pointer: coarse)').matches) this.touchUsed = true;
@@ -1249,46 +1257,130 @@ const Input = {
     if (!this.aimMode) return;
     const K = this.keys, sp = 700 * dt;
     let dx = 0, dy = 0;
-    if (K.ArrowLeft || K.KeyA || this.tch.tbL) dx -= 1; if (K.ArrowRight || K.KeyD || this.tch.tbR) dx += 1;
-    if (K.ArrowUp || K.KeyW || this.tch.tbU) dy -= 1; if (K.ArrowDown || K.KeyS || this.tch.tbD) dy += 1;
+    if (K.ArrowLeft || K.KeyA) dx -= 1; if (K.ArrowRight || K.KeyD) dx += 1;
+    if (K.ArrowUp || K.KeyW) dy -= 1; if (K.ArrowDown || K.KeyS) dy += 1;
     if (dx || dy) { this.aim.x = clamp(this.aim.x + dx * sp, 20, 1260); this.aim.y = clamp(this.aim.y + dy * sp, 120, 690); }
   },
   snapshot() { return { b: this.bits(), c: this.cnt.slice(), ax: Math.round(this.aim.x + this.camX), ay: Math.round(this.aim.y) }; }
 };
 
-/* ---- On-screen buttons for phones and tablets: only the ones a stop needs ----
-   Positions are in thumb units (B = button size, from the screen height), measured
-   from the bottom-left (side 'l') or bottom-right (side 'r') corner. */
+/* ---- On-screen buttons for phones and tablets ----
+   During the tour the picture shrinks a little on touch screens so the buttons get
+   their own columns beside it and never cover the game. ◀ lives in the left column,
+   ▶ in the right one, and JUMP / DUCK sit on both sides, so whichever thumb is not
+   steering can press them. Each stop shows only the buttons it needs.
+   Entry: [key, side, row, label, opts]. Row 0 is the bottom of the column.
+   opts.big: a larger button. opts.latch: a quick tap keeps it held (tap again to let go),
+   while holding it works like a normal hold. */
+const TKEY = { L: ['L', [CI.LF]], R: ['R', [CI.RT]], U: ['U', [CI.UP]], D: ['D', [CI.DN]], J: ['J', [CI.JP]], F: ['F', [CI.FP]], A: ['A', [CI.IP]] };
 const Touch = {
-  key: '',
+  key: '', on: false, btns: [], ptr: {}, B: 64,
   LAYOUT: [
-    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbU', 'l', 1, 1]],                 // 1 road: hop pad
-    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbJ', 'r', 0, 0, 1.25], ['tbI', 'r', 1.4, 0]],   // 2 trough
-    [['tbL', 'l', 0, 0, 1.3], ['tbR', 'r', 0, 0, 1.3], ['tbI', 'r', 0, 1.45]],                       // 3 stanchion: two thumbs
-    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbJ', 'r', 0, 0, 1.25], ['tbI', 'r', 1.4, 0]],   // 4 milkman
-    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbJ', 'r', 0, 0, 1.25]],           // 5 fence
-    [],                                                                                              // 6 gophers: tap to shoot
-    [['tbL', 'l', 0, 0], ['tbD', 'l', 1, 0], ['tbR', 'l', 2, 0], ['tbJ', 'r', 0, 0, 1.25], ['tbF', 'r', 1.4, 0]]    // 7 canyon
+    [['L', 'l', 0, '◀'], ['U', 'l', 1, '▲'], ['D', 'l', 2, '▼'], ['R', 'r', 0, '▶'], ['U', 'r', 1, '▲', { big: 1 }]],                 // 1 road (+ tap / swipe the road)
+    [['L', 'l', 0, '◀'], ['J', 'l', 1, 'JUMP'], ['D', 'l', 2, 'HIDE', { latch: 1 }], ['R', 'r', 0, '▶'], ['J', 'r', 1, 'JUMP'], ['A', 'r', 2, 'ACT']],   // 2 trough
+    [['L', 'l', 0, '◀', { big: 1 }], ['A', 'l', 1, 'SHOO'], ['R', 'r', 0, '▶', { big: 1 }], ['A', 'r', 1, 'SHOO']],                       // 3 stanchion
+    [['L', 'l', 0, '◀'], ['J', 'l', 1, 'JUMP'], ['D', 'l', 2, 'DUCK', { latch: 1 }], ['R', 'r', 0, '▶'], ['J', 'r', 1, 'JUMP'], ['A', 'r', 2, 'ACT']],   // 4 milkman
+    [['L', 'l', 0, '◀'], ['J', 'l', 1, 'HOP'], ['D', 'l', 2, 'STEADY'], ['R', 'r', 0, '▶'], ['J', 'r', 1, 'HOP'], ['D', 'r', 2, 'STEADY']],              // 5 fence
+    [],                                                                                                                                         // 6 gophers: tap to shoot
+    [['L', 'l', 0, '◀'], ['J', 'l', 1, 'JUMP'], ['D', 'l', 2, 'DUCK', { latch: 1 }], ['R', 'r', 0, '▶'], ['J', 'r', 1, 'JUMP'], ['F', 'r', 2, 'FIRE']]   // 7 canyon
   ],
+  init() {
+    const opt = { capture: true, passive: false };
+    document.addEventListener('pointerdown', e => this.down(e), opt);
+    document.addEventListener('pointermove', e => this.move(e), opt);
+    document.addEventListener('pointerup', e => this.up(e), opt);
+    document.addEventListener('pointercancel', e => this.up(e), opt);
+    // Phones: no double-tap zoom, pinch zoom, long-press menus or page scrolling.
+    const keep = e => e.target && e.target.closest && e.target.closest('input, textarea, select');
+    const btn = e => e.target && e.target.closest && e.target.closest('button, a');
+    document.addEventListener('touchstart', e => { if (e.touches.length > 1 || (!keep(e) && !btn(e))) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !keep(e)) e.preventDefault(); }, { passive: false });
+    let lastEnd = 0;
+    document.addEventListener('touchend', e => { const n = nowMs(); if (n - lastEnd < 350 && !keep(e)) { e.preventDefault(); if (btn(e)) btn(e).click(); } lastEnd = n; }, { passive: false });
+    document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+    for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+  },
+  swipeLevel() { const g = curG(); return !!(this.on && g && g.li === 0 && g.ph === 'play'); },
+  hit(x, y) {
+    const m = Math.round(this.B * 0.18);
+    for (const b of this.btns) {
+      const r = b.r, last = b.top;
+      const x0 = b.side === 'l' ? 0 : r.l - m, x1 = b.side === 'l' ? r.r + m : innerWidth;
+      const y0 = r.t - (last ? m * 2 : b.gapT), y1 = b.row === 0 ? innerHeight : r.b + b.gapB;
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return b;
+    }
+    return null;
+  },
+  down(e) {
+    if (e.pointerType === 'mouse') return;
+    const t = e.target;
+    if (t && t.closest && t.closest('#topBtns, button, input, .scr .panel')) return;
+    if (this.on) {
+      const b = this.hit(e.clientX, e.clientY);
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation(); Sound.unlock();
+      this.ptr[e.pointerId] = b; this.engage(b);
+      return;
+    }
+    // Story / how-to pages: a tap anywhere, even beside the picture, means "continue".
+    if (UI.screen === 'game' && !(t && t.closest && t.closest('#stage'))) { e.preventDefault(); Sound.unlock(); Input.press(CI.FP); }
+  },
+  move(e) {
+    const cur = this.ptr[e.pointerId]; if (!cur) return;
+    e.preventDefault();
+    const b = this.hit(e.clientX, e.clientY);
+    if (b && b !== cur && b.side === cur.side) { this.release(cur, true); this.ptr[e.pointerId] = b; this.engage(b); }   // slide a thumb from button to button
+  },
+  up(e) {
+    const cur = this.ptr[e.pointerId]; if (!cur) return;
+    e.preventDefault(); delete this.ptr[e.pointerId]; this.release(cur, false);
+  },
+  engage(b) {
+    if (b.latch && b.lit) { b.lit = false; b.skip = true; b.el.classList.remove('lit'); delete Input.tch[b.uid]; b.el.classList.add('down'); return; }
+    if (b.k === 'J') for (const o of this.btns) if (o.lit) { o.lit = false; o.el.classList.remove('lit'); delete Input.tch[o.uid]; }   // jumping stands you up
+    b.t0 = nowMs(); b.skip = false;
+    Input.tch[b.uid] = TKEY[b.k][0]; for (const i of TKEY[b.k][1]) Input.press(i);
+    b.el.classList.add('down');
+  },
+  release(b, slid) {
+    b.el.classList.remove('down');
+    if (b.skip) { b.skip = false; return; }
+    if (b.latch && !slid && nowMs() - b.t0 < 300) { b.lit = true; b.el.classList.add('lit'); return; }   // quick tap: stay held
+    delete Input.tch[b.uid];
+  },
   sync(g) {
     const on = Input.touchUsed && UI.screen === 'game' && g && g.lv && g.ph === 'play' && !g.pz && !$('scr-pause').classList.contains('on');
-    const key = on ? g.li + '|' + innerWidth + 'x' + innerHeight : 'off';
-    if (key === this.key) return; this.key = key;
-    $('touch').classList.toggle('on', !!on);
-    for (const el of document.querySelectorAll('.tb')) { el.classList.remove('show', 'down'); }
-    Input.tch = {};
+    const key = on ? g.li + '|' + innerWidth + 'x' + innerHeight + '|' + SCREEN.s : 'off';
+    if (key === this.key) return; this.key = key; this.on = !!on;
+    const box = $('touch'); box.classList.toggle('on', this.on); box.textContent = '';
+    for (const id in this.ptr) delete this.ptr[id];
+    this.btns = []; Input.tch = {}; Input.sw = null;
     if (!on) return;
-    const B = Math.round(clamp(Math.min(innerHeight * 0.2, innerWidth * 0.11), 56, 92)), gap = 10, pad = 14;
-    for (const [id, side, ux, uy, sz] of this.LAYOUT[g.li] || []) {
-      const el = $(id), w = Math.round(B * (sz || 1));
-      el.style.width = el.style.height = w + 'px'; el.style.fontSize = Math.round(B * 0.4) + 'px';
-      el.style.left = el.style.right = '';
-      el.style[side === 'l' ? 'left' : 'right'] = 'calc(env(safe-area-inset-' + (side === 'l' ? 'left' : 'right') + ', 0px) + ' + Math.round(pad + ux * (B + gap)) + 'px)';
-      el.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + ' + Math.round(pad + uy * (B + gap)) + 'px)';
-      el.classList.add('show');
+    const B = this.B, gap = Math.round(B * 0.16), pad = 10, ins = SCREEN.ins || { l: 0, r: 0, b: 0 };
+    const rows = { l: [], r: [] };
+    (this.LAYOUT[g.li] || []).forEach(([k, side, row, lab, o], i) => { rows[side][row] = { k, side, row, lab, o: o || {}, uid: 't' + i }; });
+    for (const side of ['l', 'r']) {
+      let y = innerHeight - (ins.b ? Math.max(ins.b, pad) : pad + 4);   // bottom edge of the next button
+      const list = rows[side].filter(Boolean);
+      list.forEach((d, j) => {
+        const colW = SCREEN.colW || B + 2 * pad, edge = side === 'l' ? ins.l : ins.r;
+        const w = d.o.big ? Math.round(Math.max(B, Math.min(B * 1.3, colW - 8))) : B, h = d.o.big ? Math.round(B * 1.3) : B;
+        const x = Math.round(edge + Math.max(pad - 2, (colW - w) / 2));
+        const el = document.createElement('div');
+        el.className = 'tb' + (d.lab.length > 1 ? ' word' : '');
+        if (d.lab.length > 1) el.textContent = d.lab; else el.textContent = d.lab;
+        el.style.width = w + 'px'; el.style.height = h + 'px';
+        el.style.fontSize = (d.lab.length > 1 ? Math.round(B * (d.lab.length > 4 ? 0.2 : 0.26)) : Math.round(w * 0.42)) + 'px';
+        el.style[side === 'l' ? 'left' : 'right'] = x + 'px'; el.style.top = (y - h) + 'px';
+        box.appendChild(el);
+        const r = side === 'l' ? { l: x, r: x + w, t: y - h, b: y } : { l: innerWidth - x - w, r: innerWidth - x, t: y - h, b: y };
+        this.btns.push({ ...d, el, r, latch: !!d.o.latch, lit: false, top: j === list.length - 1, gapT: gap / 2, gapB: gap / 2 });
+        y -= h + gap;
+      });
     }
   }
 };
+function curG() { return UI.screen === 'game' ? (Net.isHostish() ? Game.G : View.cur) : null; }
 
 /* =====================================================================
    5. AUDIO — everything synthesized with WebAudio. Nothing plays until the
@@ -2242,7 +2334,7 @@ const L1 = {
     }
     return lv;
   },
-  respawn(s, row) { s.row = row; s.col = clamp(Math.round((s.x - 40) / 80), 0, 15); s.x = this.colX(s.col); s.y = this.rowY(row); s.hk = 0; s.flat = 0; },
+  respawn(s, row) { s.q = 0; s.row = row; s.col = clamp(Math.round((s.x - 40) / 80), 0, 15); s.x = this.colX(s.col); s.y = this.rowY(row); s.hk = 0; s.flat = 0; },
   step(G, dt, live) {
     const C = CONFIG.L1, lv = G.lv, n = Game.nActive(), ts = teamScale(n);
     // Cars drive and wrap around.
@@ -2265,14 +2357,18 @@ const L1 = {
       if (!Game.isOn(s.id) || s.done) continue;
       s.inv = Math.max(0, s.inv - dt);
       if (s.flat > 0) { s.flat -= dt; if (s.flat <= 0) { this.respawn(s, s.cps ? 4 : 0); s.inv = 1.2; Game.sfx('boing'); Game.fx('wool', s.x, s.y); } continue; }
+      // A hop pressed while still in the air is remembered and done on landing,
+      // so quick taps on a phone never get lost.
+      if (live) {
+        if (I.pressed(s.id, CI.UP) || I.pressed(s.id, CI.JP)) s.q = 1; else if (I.pressed(s.id, CI.DN)) s.q = 2;
+        else if (I.pressed(s.id, CI.LF)) s.q = 3; else if (I.pressed(s.id, CI.RT)) s.q = 4;
+      }
       if (s.hk > 0) {
         s.hk += dt / C.HOP_TIME; const k = Math.min(1, s.hk);
         s.x = lerp(s.fx, this.colX(s.col), k); s.y = lerp(s.fy, this.rowY(s.row), k);
         if (s.hk >= 1) { s.hk = 0; if (s.row === 4 && !s.cps) { s.cps = 1; Game.say(s.x, s.y - 60, 'Halfway!', '#fff'); } if (s.row === 8) this.reachTop(G, s); }
-      } else if (live) {
-        let dc = 0, dr = 0;
-        if (I.pressed(s.id, CI.UP) || I.pressed(s.id, CI.JP)) dr = 1; else if (I.pressed(s.id, CI.DN)) dr = -1;
-        else if (I.pressed(s.id, CI.LF)) dc = -1; else if (I.pressed(s.id, CI.RT)) dc = 1;
+      } else if (live && s.q) {
+        const dr = s.q === 1 ? 1 : s.q === 2 ? -1 : 0, dc = s.q === 3 ? -1 : s.q === 4 ? 1 : 0; s.q = 0;
         if (dr || dc) {
           const nr = clamp(s.row + dr, 0, 8), nc = clamp(s.col + dc, 0, 15);
           if (nr !== s.row || nc !== s.col) { s.fx = s.x; s.fy = s.y; s.row = nr; s.col = nc; s.hk = 0.001; if (dc) s.f = dc; Game.sfx('hop'); }
@@ -3433,25 +3529,25 @@ function drawMemory(c, G, t, text) {
 const HOWTO = [
   { goal: 'Hop every sheep across the road. Crossed fingers give back Luck!',
     keys: ['▲ / W / Space: hop forward', '◀ ▶ ▼ (A D S): hop sideways and back', 'Cars squash sheep — and squashed sheep cost Luck.'],
-    touch: ['Tap ▲ to hop forward, ◀ ▶ ▼ to hop around', 'Cars squash sheep — and squashed sheep cost Luck.'] },
+    touch: ['Tap the road (or ▲) to hop forward', 'Swipe — or tap ◀ ▶ ▼ — to hop sideways and back', 'Cars squash sheep — and squashed sheep cost Luck.'] },
   { goal: 'Sneak fizzy bottles from Grandpa\'s cabinet to the horses\' trough. Don\'t get caught!',
     keys: ['◀ ▶ walk · Space jump · E grabs a bottle, pours it, or tells Grandpa a story', 'When Grandpa looks your way, hold ▼ behind a hay bale to hide', 'Enough bottles starts a horse dance-off: jump on the beat!'],
-    touch: ['◀ ▶ walk · JUMP · ACT grabs a bottle, pours it, or tells Grandpa a story', 'When Grandpa looks your way, hold ▼ behind a hay bale to hide', 'Enough bottles starts a horse dance-off: JUMP on the beat!'] },
+    touch: ['◀ ▶ walk · JUMP (either side) · ACT grabs a bottle, pours it, or tells Grandpa a story', 'Grandpa looking? Tap HIDE behind a hay bale (it stays on), tap again to come out', 'Enough bottles starts a horse dance-off: JUMP on the beat!'] },
   { goal: 'Wiggle Wayne\'s head out of the stanchion before the timer runs out.',
     keys: ['Press ◀ then ▶ (A then D), over and over, to wiggle', 'E: shoo the cow before she eats Wayne\'s hat'],
-    touch: ['Tap ◀ then ▶, over and over, to wiggle', 'ACT: shoo the cow before she eats Wayne\'s hat'] },
+    touch: ['One thumb each side: tap ◀ then ▶, over and over, to wiggle', 'SHOO: chase off the cow before she eats Wayne\'s hat'] },
   { goal: 'Trap the milkman in the barn: lock every door before he slips out!',
     keys: ['◀ ▶ move · Space jump · hold ▼ to duck under low beams', 'E at a door slams it · E again locks it', 'Keep away from the milkman — he costs Luck!'],
-    touch: ['◀ ▶ move · JUMP · hold ▼ to duck under low beams', 'ACT at a door slams it · ACT again locks it', 'Keep away from the milkman — he costs Luck!'] },
+    touch: ['◀ ▶ move · JUMP (either side)', 'Tap DUCK to crawl under low beams (it stays on), tap again to stand', 'ACT at a door slams it · ACT again locks it · keep away from the milkman!'] },
   { goal: 'Walk the top rail of the fence all the way to the end. Don\'t fall in!',
     keys: ['◀ ▶ lean against the wobble · hold ▼ to steady yourself', 'Space: hop up for crossed fingers', 'Watch out for gusts of wind!'],
-    touch: ['◀ ▶ lean against the wobble · hold ▼ to steady yourself', 'JUMP: hop up for crossed fingers', 'Watch out for gusts of wind!'] },
+    touch: ['Hold ◀ or ▶ to lean against the wobble', 'Hold STEADY to stop and steady yourself · HOP for crossed fingers', 'Watch out for gusts of wind!'] },
   { goal: 'Pop the gophers back into their holes. Gold gophers count for 3!',
     keys: ['Aim with the mouse (or arrow keys) · click or F to shoot', 'Out of pellets? Shoot an AMMO crate', 'Misses cost a little Luck. Don\'t hit Boo Boo Raisins!'],
     touch: ['Tap a gopher to shoot it', 'Out of pellets? Tap an AMMO crate', 'Misses cost a little Luck. Don\'t hit Boo Boo Raisins!'] },
   { goal: 'The bus is out of gas! Run along the rim to the Grand Canyon overlook.',
     keys: ['◀ ▶ run · Space jumps the gaps · hold ▼ to duck', 'Watch the ground for falling rocks\' shadows', 'Grab the hand gun: F or click fires pellets'],
-    touch: ['◀ ▶ run · JUMP the gaps · hold ▼ to duck', 'Watch the ground for falling rocks\' shadows', 'Grab the hand gun: FIRE shoots pellets'] }
+    touch: ['◀ ▶ run · JUMP the gaps with your other thumb', 'Tap DUCK to duck (tap again to stand) · watch for falling rocks\' shadows', 'Grab the hand gun: FIRE (or tap the scene) shoots pellets'] }
 ];
 function drawHowTo(c, G, t) {
   const L = LEVELS[G.li], H = HOWTO[G.li], k = easeOut(G.pt * 3), list = Input.touchUsed ? H.touch : H.keys;
@@ -3695,7 +3791,7 @@ const UI = {
     this.updateTouch();
     if (s === 'lobby') this.renderLobby();
   },
-  updateTouch() { Touch.key = ''; $('rotate').classList.toggle('on', Input.touchUsed && innerHeight > innerWidth * 1.05); },
+  updateTouch() { if (typeof resize === 'function' && SCREEN.s) resize(); },
   message(title, text, back, label) {
     $('msgTitle').textContent = title; $('msgText').textContent = text;
     const b = $('msgBtn'); b.style.display = back ? '' : 'none'; b.textContent = label || 'OK';
@@ -3788,37 +3884,43 @@ const UI = {
    ===================================================================== */
 const SCREEN = { k: 1 };
 const cv = $('cv'), ctx = cv.getContext('2d');
-const bg = $('bg'), bgx = bg.getContext('2d');
+function safeInsets() {
+  const cs = getComputedStyle($('safe')), n = v => parseFloat(v) || 0;
+  return { t: n(cs.paddingTop), r: n(cs.paddingRight), b: n(cs.paddingBottom), l: n(cs.paddingLeft) };
+}
 function resize() {
-  const vw = window.innerWidth, vh = window.innerHeight, s = Math.min(vw / 1280, vh / 720);
-  const ox = (vw - 1280 * s) / 2, oy = (vh - 720 * s) / 2;
+  const vw = window.innerWidth, vh = window.innerHeight, s0 = Math.min(vw / 1280, vh / 720), ins = safeInsets();
+  // Phones during the tour: make room for a button column on each side of the picture.
+  const split = Input.touchUsed && UI.screen === 'game' && vw > vh;
+  let s = s0, colW = 0;
+  if (split) {
+    Touch.B = Math.round(clamp(Math.min(vh * 0.2, vw * 0.1), 50, 84));
+    colW = Touch.B + 20;
+    const side = Math.max(ins.l, ins.r) + colW;
+    s = clamp(Math.min((vw - 2 * side) / 1280, vh / 720), s0 * 0.8, s0);
+  }
+  const ox = Math.round((vw - 1280 * s) / 2), oy = Math.round((vh - 720 * s) / 2);
   $('stage').style.transform = 'translate(' + ox + 'px,' + oy + 'px) scale(' + s + ')';
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.max(320, Math.round(1280 * s * dpr)); cv.height = Math.max(180, Math.round(720 * s * dpr));
-  SCREEN.k = cv.width / 1280; Object.assign(SCREEN, { s, ox, oy, vw, vh });
-  // Corner buttons: a column inside the side bar when there is one (wide phones),
-  // otherwise a row in the top-right corner, with the lobby bar kept clear of it.
-  const tb = $('topBtns'), col = ox >= 52, n = [...tb.children].filter(b => b.style.display !== 'none').length || 2;
-  const size = col ? clamp(Math.floor(ox - 16), 36, 46) : vh < 500 ? 40 : 46;
-  tb.classList.toggle('col', col); tb.style.setProperty('--tbs', size + 'px');
-  SCREEN.hudR = col ? 0 : Math.max(0, n * (size + 8) + 12 - ox) / s;
+  SCREEN.k = cv.width / 1280; Object.assign(SCREEN, { s, ox, oy, vw, vh, ins, colW: split ? Math.max(colW, ox - Math.max(ins.l, ins.r)) : 0 });
+  // Corner buttons. Tour on a phone: pause (+ full screen) above the left button column,
+  // mute above the right one. Elsewhere: a column inside a wide side bar, or a row in the corner.
+  const tb = $('topBtns'), shown = [...tb.querySelectorAll('button')].filter(b => b.style.display !== 'none').length || 2;
+  const col = !split && ox >= 52;
+  const size = split ? clamp(Math.floor(SCREEN.colW - 24), 32, 44) : col ? clamp(Math.floor(ox - 16), 36, 46) : vh < 500 ? 40 : 46;
+  tb.classList.toggle('col', col); tb.classList.toggle('split', split);
+  const inset = Math.max(6, Math.round((SCREEN.colW - size) / 2));
+  tb.style.right = split ? 'calc(env(safe-area-inset-right, 0px) + ' + inset + 'px)' : '';
+  tb.style.left = split ? 'calc(env(safe-area-inset-left, 0px) + ' + inset + 'px)' : '';
+  tb.style.setProperty('--tbs', size + 'px');
+  SCREEN.hudR = col || split ? 0 : Math.max(0, shown * (size + 8) + 12 - ox) / s;
   $('stage').style.setProperty('--tbr', SCREEN.hudR + 'px');
-  bg.width = Math.max(1, Math.ceil(vw / 4)); bg.height = Math.max(1, Math.ceil(vh / 4));
   $('rotate').classList.toggle('on', Input.touchUsed && vh > vw * 1.05);
   Touch.key = '';
-}
-/* Wide phones and odd windows: stretch the picture's edge pixels into the bars
-   around the stage, so the sky, road and ground carry on instead of black bars. */
-function paintBackdrop() {
-  const S = SCREEN, q = 4, W = bg.width, H = bg.height;
-  if (S.ox < 2 && S.oy < 2) return;
-  bgx.imageSmoothingEnabled = false;
-  const x0 = S.ox / q, y0 = S.oy / q, sw = 1280 * S.s / q, sh = 720 * S.s / q, cw = cv.width, ch = cv.height;
-  if (S.ox >= 2) { bgx.drawImage(cv, 0, 0, 2, ch, 0, y0, Math.ceil(x0) + 1, sh); bgx.drawImage(cv, cw - 2, 0, 2, ch, Math.floor(x0 + sw) - 1, y0, W - x0 - sw + 2, sh); }
-  if (S.oy >= 2) { bgx.drawImage(cv, 0, 0, cw, 2, x0, 0, sw, Math.ceil(y0) + 1); bgx.drawImage(cv, 0, ch - 2, cw, 2, x0, Math.floor(y0 + sh) - 1, sw, H - y0 - sh + 2); }
-  bgx.fillStyle = 'rgba(14,10,24,0.42)';
-  if (S.ox >= 2) { bgx.fillRect(0, 0, x0, H); bgx.fillRect(x0 + sw, 0, W, H); }
-  if (S.oy >= 2) { bgx.fillRect(x0, 0, sw, y0); bgx.fillRect(x0, y0 + sh, sw, H); }
+  // If a phone zoomed in anyway, snap it back.
+  const vv = window.visualViewport;
+  if (vv && vv.scale > 1.02) { const m = document.querySelector('meta[name=viewport]'), c = m.content; m.content = c.replace('initial-scale=1', 'initial-scale=1.0001'); setTimeout(() => { m.content = c; }, 60); }
 }
 /* Draw one pixel layer: paint into the 320×180 canvas, blow it up, then add its text. */
 function pixLayer(fn) {
@@ -3877,7 +3979,6 @@ function frame(ts) {
   else pixLayer(c => renderMenu(c, t));
   if (FX.flashT > 0) { ctx.fillStyle = 'rgba(255,255,255,' + FX.flashT / 0.6 + ')'; ctx.fillRect(0, 0, 1280, 720); }
   Touch.sync(g);
-  paintBackdrop();
 }
 /* Home-screen icon for iPhones (they want a PNG): a little pixel bus, drawn at boot. */
 function makeTouchIcon() {

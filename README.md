@@ -115,12 +115,21 @@ Most of the family will play on phones, so the game is built for that:
 - **iPhone.** Safari can't hide its bars for web pages. For true full screen, tap
   **Share → Add to Home Screen**, then open the game from the new home-screen icon.
   The title screen shows this tip on iPhones.
-- **Touch controls** appear only during play, outside the picture, sized for
-  thumbs. Each stop shows only the buttons it needs: a D-pad for the sheep crossing,
-  big ◀ ▶ for the stanchion wiggle, JUMP and ACT for the barn stops, and no buttons
-  at all for the shootout (just tap where you want to shoot).
-- The Pause, full-screen and mute buttons move into the side margin when the
-  screen is wider than the game. The top bar gets more compact on narrow phones.
+- **Touch controls** appear only during play. On phones the picture shrinks a
+  little during the tour so the buttons get their own columns beside it and never
+  cover the game. ◀ is on the left, ▶ is on the right, and JUMP / DUCK appear on
+  both sides, so whichever thumb isn't steering can press them. Hit areas are
+  bigger than the buttons, and you can slide a thumb from one button to the next.
+- **Per-stop buttons:** the sheep crossing also takes taps on the road (hop
+  forward) and swipes (hop that way). The stanchion wiggle gets one big ◀ ▶ per
+  thumb. HIDE and DUCK latch: a quick tap keeps you down until you tap again,
+  while holding works as a normal hold. The shootout has no buttons; just tap a
+  gopher.
+- **No accidental zoom.** Double-tap zoom, pinch zoom, long-press menus and page
+  scrolling are all switched off, and if a phone zooms in anyway the game snaps
+  back.
+- The margins around the picture are a calm, still pattern. Pause sits above the
+  left button column, and mute and full screen above the right one.
 
 **Testing without Supabase:** add `?local=1` to the URL (for example
 `index.html?local=1`). Rooms then work between tabs of the same browser, which is
