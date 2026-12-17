@@ -113,3 +113,17 @@ In the Gopher Shootout you aim with the mouse, by tapping, or with the arrow key
 All the numbers live in the `CONFIG` object at the top of the script in
 `index.html`: kids' heights, Luck costs, network tick rate, music tempo, level
 timings and more. Outfits and colors are in `CHARACTERS`.
+
+## Art style
+
+Everything is drawn as chunky pixel art at runtime, so there are still no image
+files. The world is painted on a small 320×180 canvas and scaled up with crisp
+nearest-neighbour pixels (`PIX` = 4 screen units per art pixel).
+
+- Each traveler is built pixel by pixel from their entry in `CHARACTERS`, which
+  sets hair style and colour, cap, glasses, beard, top pattern, legs and shoes.
+  The traveler's height comes from `CONFIG`, so the family still lines up to scale.
+- Animals, vehicles and props are drawn once, snapped to the pixel grid, given
+  the navy outline (`OUTLINE` in the pixel-engine section), and cached.
+- Text uses a built-in pixel font (`FONT_SRC`). If you add new symbols to signs
+  or messages, add glyphs there; anything missing falls back to a system font.
